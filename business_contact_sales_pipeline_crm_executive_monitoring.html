@@ -1,0 +1,1826 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Business Contact & Sales Pipeline CRM — Executive Monitoring</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+    }
+    .tab-btn {
+      position: relative;
+      transition: all 0.2s ease;
+    }
+    .tab-btn.active {
+      color: #0f766e;
+      font-weight: 600;
+    }
+    .tab-btn.active::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 2.5px;
+      background-color: #0f766e;
+      border-radius: 9999px;
+    }
+    .scrollbar-thin::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .live-dot {
+      animation: pulseDot 2s infinite;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- Toast Notification Banner (Replaces native alert) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm"></div>
+
+  <!-- =========================================================================
+       LOGIN SCREEN (Role-based for Sales/Editor, Manager, Director)
+       ========================================================================= -->
+  <section id="login-screen" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-100 via-teal-50/40 to-slate-200 px-4 py-8">
+    <div class="bg-white w-full max-w-lg rounded-2xl border border-slate-200 shadow-xl overflow-hidden">
+      <div class="px-7 pt-7 pb-5 bg-teal-700 text-white">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-xl bg-white/15 backdrop-blur-xs flex items-center justify-center font-bold text-lg shadow-xs">
+            BC
+          </div>
+          <div>
+            <h1 class="text-lg font-bold leading-tight">Business Contact & Sales Pipeline CRM</h1>
+            <p class="text-xs text-teal-100">Pemantauan Real-Time untuk Sales, Manager & Direktur</p>
+          </div>
+        </div>
+      </div>
+
+      <form id="login-form" class="p-7 space-y-4">
+        <div>
+          <label for="login-username" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Username</label>
+          <input type="text" id="login-username" required autocomplete="username" placeholder="Masukkan username (sales / manager / direktur)" class="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+        </div>
+
+        <div>
+          <label for="login-password" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Password</label>
+          <input type="password" id="login-password" required autocomplete="current-password" placeholder="Masukkan password" class="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+        </div>
+
+        <div id="login-error" class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
+          Username atau password tidak sesuai.
+        </div>
+
+        <button type="submit" class="w-full bg-teal-700 hover:bg-teal-800 active:bg-teal-900 text-white font-semibold text-sm py-2.5 rounded-lg shadow-sm transition cursor-pointer">
+          Masuk ke Aplikasi
+        </button>
+
+        <!-- Quick Demo Role Fill Helpers -->
+        <div class="pt-3 border-t border-slate-100 space-y-2.5">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Akun Akses & Pemantauan</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+            <button type="button" id="demo-fill-sales" class="p-2.5 rounded-lg border border-slate-200 hover:border-teal-500 hover:bg-teal-50/40 text-left transition cursor-pointer">
+              <div class="font-semibold text-slate-800">Sales / Editor</div>
+              <div class="text-[11px] text-teal-700 font-medium mb-1">Input & Update Data</div>
+              <div class="text-[10px] text-slate-500 font-mono">sales / crm123</div>
+            </button>
+            <button type="button" id="demo-fill-manager" class="p-2.5 rounded-lg border border-slate-200 hover:border-indigo-500 hover:bg-indigo-50/40 text-left transition cursor-pointer">
+              <div class="font-semibold text-slate-800">Manager</div>
+              <div class="text-[11px] text-indigo-700 font-medium mb-1">Pantau & Catatan Review</div>
+              <div class="text-[10px] text-slate-500 font-mono">manager / mgr123</div>
+            </button>
+            <button type="button" id="demo-fill-director" class="p-2.5 rounded-lg border border-slate-200 hover:border-amber-500 hover:bg-amber-50/40 text-left transition cursor-pointer">
+              <div class="font-semibold text-slate-800">Direktur</div>
+              <div class="text-[11px] text-amber-700 font-medium mb-1">Eksekutif (Read-Only)</div>
+              <div class="text-[10px] text-slate-500 font-mono">direktur / dir123</div>
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       MAIN CRM APPLICATION SHELL (Hidden until logged in)
+       ========================================================================= -->
+  <div id="app-shell" class="hidden flex-1 flex-col">
+
+    <!-- Top Navigation Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between py-4 gap-3">
+          <!-- Brand + Active Session + Live Sync Status -->
+          <div class="flex items-start sm:items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-teal-700 text-white flex items-center justify-center font-bold text-lg shadow-sm shrink-0">
+              BC
+            </div>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h1 class="text-lg font-bold text-slate-900 leading-tight">Business Contact & Lead CRM</h1>
+                <span id="session-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-teal-50 text-teal-800 border border-teal-200">
+                  Sales / Editor
+                </span>
+                <!-- Real-Time Sync Badge -->
+                <span id="sync-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500 live-dot"></span>
+                  <span id="sync-status-text">Live Cloud Sync</span>
+                </span>
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5">
+                Pemantauan Prospek, Active Pipeline & Aktivitas Tim • <span id="last-sync-label">Sinkronisasi real-time aktif</span>
+              </p>
+            </div>
+          </div>
+
+          <!-- Global Action Buttons -->
+          <div class="flex items-center gap-2 flex-wrap">
+            <button type="button" id="btn-manual-refresh" title="Sinkronkan & perbarui data terbaru" class="inline-flex items-center gap-1.5 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 border border-slate-300 text-sm font-medium px-3 py-2.5 rounded-lg transition cursor-pointer">
+              <svg id="refresh-icon" class="w-4 h-4 text-teal-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+              <span>Sync</span>
+            </button>
+            <button type="button" id="btn-add-contact" class="editor-only inline-flex items-center gap-1.5 bg-teal-700 hover:bg-teal-800 active:bg-teal-900 text-white text-sm font-medium px-3.5 py-2.5 rounded-lg shadow-sm transition cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+              <span>Tambah Kontak</span>
+            </button>
+            <button type="button" id="btn-export-csv" class="inline-flex items-center gap-1.5 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 border border-slate-300 text-sm font-medium px-3.5 py-2.5 rounded-lg transition cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg>
+              <span>Export CSV</span>
+            </button>
+            <button type="button" id="btn-reset-data" title="Kembalikan data awal spreadsheet" class="editor-only inline-flex items-center gap-1.5 bg-white hover:bg-rose-50 active:bg-rose-100 text-slate-500 hover:text-rose-600 border border-slate-200 text-sm font-medium px-3 py-2.5 rounded-lg transition cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+              <span>Reset</span>
+            </button>
+            <button type="button" id="btn-logout" title="Keluar dari sesi" class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium px-3 py-2.5 rounded-lg transition cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h5a2 2 0 012 2v1"/></svg>
+              <span>Logout</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Navigation Menu Tabs -->
+        <nav class="flex space-x-6 -mb-px overflow-x-auto" aria-label="Menu Utama">
+          <button type="button" data-tab="dashboard" class="tab-btn active py-3.5 px-2 text-sm text-slate-600 hover:text-teal-700 whitespace-nowrap flex items-center gap-2 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+            <span>Dashboard & Prioritas</span>
+          </button>
+
+          <button type="button" data-tab="pipeline" class="tab-btn py-3.5 px-2 text-sm text-slate-600 hover:text-teal-700 whitespace-nowrap flex items-center gap-2 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"/></svg>
+            <span>Active Pipeline (<span id="badge-pipeline">52</span>)</span>
+          </button>
+
+          <button type="button" data-tab="contacts" class="tab-btn py-3.5 px-2 text-sm text-slate-600 hover:text-teal-700 whitespace-nowrap flex items-center gap-2 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            <span>Semua Kontak (<span id="badge-all">132</span>)</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1">
+
+      <!-- ==========================================
+           TAB 1: DASHBOARD & PRIORITAS
+           ========================================== -->
+      <section id="view-dashboard" class="space-y-6">
+
+        <!-- Ringkasan Eksekutif & Aktivitas Terbaru (Manager & Director Direct Monitoring) -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 bg-gradient-to-r from-slate-900 via-slate-800 to-teal-900 text-white flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-teal-400/20 text-teal-200 border border-teal-300/30">
+                  Executive Live Monitor
+                </span>
+                <h2 class="font-bold text-base">Ringkasan Eksekutif & Aktivitas Terbaru</h2>
+              </div>
+              <p class="text-xs text-slate-300 mt-1">
+                Pantauan langsung performa tim sales, prospek prioritas tinggi, dan log perubahan data secara real-time.
+              </p>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <button type="button" id="btn-focus-hot-leads" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 hover:bg-emerald-600 text-white shadow-xs transition cursor-pointer">
+                <span>Lihat Hot Leads (Success)</span>
+              </button>
+              <button type="button" id="btn-focus-overdue" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-white shadow-xs transition cursor-pointer">
+                <span>Fokus Follow-Up / Nego</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- Left 7 Cols: Executive KPI Highlights & Hot Leads Spotlight -->
+            <div class="lg:col-span-7 space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                  <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Pipeline Reach Rate</div>
+                  <div id="exec-reach-rate" class="text-xl font-bold text-teal-700 mt-1">39.4%</div>
+                  <div id="exec-reach-detail" class="text-[11px] text-slate-500 mt-0.5">52 dari 132 kontak terhubung</div>
+                </div>
+                <div class="p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-200/80">
+                  <div class="text-[11px] font-semibold uppercase tracking-wider text-emerald-700">Closing / Hot Conversion</div>
+                  <div id="exec-conv-rate" class="text-xl font-bold text-emerald-800 mt-1">5.8%</div>
+                  <div id="exec-conv-detail" class="text-[11px] text-emerald-700 mt-0.5">3 leads status Success</div>
+                </div>
+                <div class="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200/80">
+                  <div class="text-[11px] font-semibold uppercase tracking-wider text-amber-700">Perlu Follow-Up Aktif</div>
+                  <div id="exec-followup-count" class="text-xl font-bold text-amber-800 mt-1">49</div>
+                  <div class="text-[11px] text-amber-700 mt-0.5">Prospek tahap Negotiation</div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Hot Leads / Peluang Terdekat (Status Success)</h3>
+                  <span class="text-[11px] text-emerald-700 font-medium">Prioritas Utama Direktur & Manager</span>
+                </div>
+                <div id="hot-leads-spotlight" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+              </div>
+            </div>
+
+            <!-- Right 5 Cols: Live Audit Activity Feed -->
+            <div class="lg:col-span-5 border-t lg:border-t-0 lg:border-l border-slate-100 pt-4 lg:pt-0 lg:pl-5 flex flex-col">
+              <div class="flex items-center justify-between mb-2.5">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-teal-600 live-dot"></span>
+                  <span>Log Aktivitas & Perubahan Terbaru</span>
+                </h3>
+                <span id="activity-count-badge" class="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">0 log</span>
+              </div>
+              <div id="activity-log-feed" class="space-y-2.5 max-h-60 overflow-y-auto scrollbar-thin pr-1"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 Dynamic KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Leads</span>
+              <span class="p-2 bg-slate-100 rounded-lg text-slate-600">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+              </span>
+            </div>
+            <div class="mt-3 flex items-baseline gap-2">
+              <span id="kpi-total" class="text-3xl font-bold text-slate-900">132</span>
+              <span class="text-xs text-slate-500">perusahaan</span>
+            </div>
+          </div>
+
+          <div class="bg-white p-5 rounded-xl border border-emerald-200 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-emerald-600">Success (Hot Leads)</span>
+              <span class="p-2 bg-emerald-50 rounded-lg text-emerald-600">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"/></svg>
+              </span>
+            </div>
+            <div class="mt-3 flex items-baseline gap-2">
+              <span id="kpi-success" class="text-3xl font-bold text-emerald-700">3</span>
+              <span id="kpi-success-rate" class="text-xs text-emerald-600 font-medium">5.8% dari contacted</span>
+            </div>
+          </div>
+
+          <div class="bg-white p-5 rounded-xl border border-amber-200 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-amber-600">In Negotiation</span>
+              <span class="p-2 bg-amber-50 rounded-lg text-amber-600">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+              </span>
+            </div>
+            <div class="mt-3 flex items-baseline gap-2">
+              <span id="kpi-nego" class="text-3xl font-bold text-amber-700">49</span>
+              <span class="text-xs text-slate-500">menunggu feedback</span>
+            </div>
+          </div>
+
+          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Pending / Uncontacted</span>
+              <span class="p-2 bg-slate-100 rounded-lg text-slate-600">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path stroke-linecap="round" d="M12 6v6l4 2"/></svg>
+              </span>
+            </div>
+            <div class="mt-3 flex items-baseline gap-2">
+              <span id="kpi-pending" class="text-3xl font-bold text-slate-700">80</span>
+              <span id="kpi-reach-rate" class="text-xs text-teal-600 font-medium">Reach rate 39.4%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Priority Action Table -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 class="font-bold text-slate-900">Prioritas Tindak Lanjut (High & Medium Priority)</h2>
+              <p class="text-xs text-slate-500">Hot leads yang meminta sample/harga serta prospek negosiasi yang melewati jadwal follow-up</p>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                <tr>
+                  <th class="px-5 py-3">Prioritas</th>
+                  <th class="px-5 py-3">Perusahaan</th>
+                  <th class="px-5 py-3">Kontak (PIC)</th>
+                  <th class="px-5 py-3">Sumber</th>
+                  <th class="px-5 py-3">Status</th>
+                  <th class="px-5 py-3">Rekomendasi Aksi</th>
+                  <th class="px-5 py-3 text-right">Aksi Cepat</th>
+                </tr>
+              </thead>
+              <tbody id="priority-table-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Analytical Breakdown Tables -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100">
+              <h3 class="font-bold text-slate-900">Performa Berdasarkan Sumber (Lead Source)</h3>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                  <tr>
+                    <th class="px-4 py-3">Lead Source</th>
+                    <th class="px-4 py-3 text-center">Total</th>
+                    <th class="px-4 py-3 text-center">Success</th>
+                    <th class="px-4 py-3 text-center">Nego</th>
+                    <th class="px-4 py-3 text-center">Pending</th>
+                    <th class="px-4 py-3 text-right">Reach %</th>
+                  </tr>
+                </thead>
+                <tbody id="source-breakdown-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100">
+              <h3 class="font-bold text-slate-900">Distribusi Sektor Industri</h3>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                  <tr>
+                    <th class="px-4 py-3">Sektor Industri</th>
+                    <th class="px-4 py-3 text-center">Total</th>
+                    <th class="px-4 py-3 text-center">Success</th>
+                    <th class="px-4 py-3 text-center">Nego</th>
+                    <th class="px-4 py-3 text-center">Pending</th>
+                    <th class="px-4 py-3">Catatan Fokus</th>
+                  </tr>
+                </thead>
+                <tbody id="sector-breakdown-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==========================================
+           TAB 2: ACTIVE PIPELINE (52 LEADS)
+           ========================================== -->
+      <section id="view-pipeline" class="hidden space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200">
+          <div>
+            <h2 class="font-bold text-slate-900">Active Pipeline (Contacted Leads)</h2>
+            <p class="text-xs text-slate-500">Daftar prospek yang sudah dihubungi (Status: Success & Negotiation)</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="pipeline-status-filter" class="text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-teal-600">
+              <option value="ALL">Semua Active (Success + Nego)</option>
+              <option value="Success">Success (Hot Leads)</option>
+              <option value="Negotiation">In Negotiation</option>
+            </select>
+            <input type="text" id="pipeline-search" placeholder="Cari perusahaan / PIC / catatan..." class="text-sm border border-slate-300 rounded-lg px-3 py-2 w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-teal-600" />
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-3">No</th>
+                  <th class="px-4 py-3">Status</th>
+                  <th class="px-4 py-3">Perusahaan</th>
+                  <th class="px-4 py-3">PIC & Kontak</th>
+                  <th class="px-4 py-3">Sumber</th>
+                  <th class="px-4 py-3">Last Contact</th>
+                  <th class="px-4 py-3">Catatan / Info</th>
+                  <th class="px-4 py-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="pipeline-table-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==========================================
+           TAB 3: SEMUA KONTAK (132 LEADS)
+           ========================================== -->
+      <section id="view-contacts" class="hidden space-y-4">
+        <div class="bg-white p-4 rounded-xl border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="relative w-full sm:w-72">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path stroke-linecap="round" d="M21 21l-4.35-4.35"/></svg>
+              <input type="text" id="contact-search" placeholder="Cari nama, perusahaan, email, sektor..." class="text-sm border border-slate-300 rounded-lg pl-9 pr-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-teal-600" />
+            </div>
+            <select id="contact-source-filter" class="text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-teal-600">
+              <option value="ALL">Semua Sumber</option>
+              <option value="Food Ingredients Asia (FI-Asia)">FI-Asia</option>
+              <option value="Trade Expo Indonesia (TEI)">Trade Expo Indonesia (TEI)</option>
+              <option value="Other Sources (Local Market)">Local Market</option>
+            </select>
+            <select id="contact-status-filter" class="text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-teal-600">
+              <option value="ALL">Semua Status</option>
+              <option value="Success">Success</option>
+              <option value="Negotiation">Negotiation</option>
+              <option value="Pending">Pending / Uncontacted</option>
+            </select>
+          </div>
+          <div class="text-xs text-slate-500">
+            Menampilkan <span id="contact-count-label" class="font-semibold text-slate-800">132</span> kontak bisnis
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-3">No</th>
+                  <th class="px-4 py-3">Perusahaan & Website</th>
+                  <th class="px-4 py-3">Spesialisasi</th>
+                  <th class="px-4 py-3">Kontak (PIC)</th>
+                  <th class="px-4 py-3">Telepon / Email</th>
+                  <th class="px-4 py-3">Sumber</th>
+                  <th class="px-4 py-3">Status</th>
+                  <th class="px-4 py-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="contacts-table-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ==========================================
+       MODAL: ADD / EDIT CONTACT (Sales/Editor)
+       ========================================== -->
+  <div id="contact-modal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4 backdrop-blur-xs">
+    <div class="bg-white rounded-2xl max-w-xl w-full shadow-xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+        <h3 id="modal-title" class="font-bold text-lg text-slate-900">Edit Kontak Bisnis</h3>
+        <button type="button" id="btn-close-modal" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="contact-form" class="p-6 space-y-4 max-h-[80vh] overflow-y-auto scrollbar-thin">
+        <input type="hidden" id="field-no" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Perusahaan *</label>
+            <input type="text" id="field-company" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Status Pipeline</label>
+            <select id="field-status" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-600">
+              <option value="Pending">Pending / Uncontacted</option>
+              <option value="Negotiation">Negotiation</option>
+              <option value="Success">Success (Hot Lead)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Kontak (PIC)</label>
+            <input type="text" id="field-contactName" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Jabatan (Position)</label>
+            <input type="text" id="field-position" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Nomor Telepon / WA</label>
+            <input type="text" id="field-phone" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Email</label>
+            <input type="text" id="field-email" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Sumber Lead</label>
+            <select id="field-source" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-600">
+              <option value="Food Ingredients Asia (FI-Asia)">Food Ingredients Asia (FI-Asia)</option>
+              <option value="Trade Expo Indonesia (TEI)">Trade Expo Indonesia (TEI)</option>
+              <option value="Other Sources (Local Market)">Other Sources (Local Market)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Spesialisasi / Sektor</label>
+            <input type="text" id="field-specialise" placeholder="Contoh: Spices, Food, Herbal..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Website</label>
+            <input type="text" id="field-website" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Kontak Terakhir</label>
+            <input type="text" id="field-lastContacted" placeholder="YYYY-MM-DD" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Catatan / Informasi Follow-Up</label>
+          <textarea id="field-info" rows="3" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"></textarea>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" id="btn-cancel-modal" class="px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer">Batal</button>
+          <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-teal-700 hover:bg-teal-800 rounded-lg cursor-pointer">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       MODAL: MANAGER COACHING / REVIEW NOTE
+       ========================================== -->
+  <div id="review-modal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4 backdrop-blur-xs">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-xl overflow-hidden">
+      <div class="px-6 py-4 bg-indigo-700 text-white flex items-center justify-between">
+        <div>
+          <h3 id="review-modal-title" class="font-bold text-base">Catatan Review Manager</h3>
+          <p id="review-modal-subtitle" class="text-xs text-indigo-100"></p>
+        </div>
+        <button type="button" id="btn-close-review" class="text-indigo-200 hover:text-white p-1 rounded-lg cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="review-form" class="p-6 space-y-4">
+        <input type="hidden" id="review-field-no" />
+        <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs space-y-1">
+          <div class="font-semibold text-slate-700">Catatan Sales Saat Ini:</div>
+          <div id="review-current-info" class="text-slate-600"></div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Arahan / Catatan Review Manager *</label>
+          <textarea id="review-field-note" rows="3" required placeholder="Contoh: Prioritaskan kirim sampel minggu ini & konfirmasi harga FOB..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" id="btn-cancel-review" class="px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer">Batal</button>
+          <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-indigo-700 hover:bg-indigo-800 rounded-lg cursor-pointer">Simpan Catatan Review</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       MODAL: RESET CONFIRMATION (Custom Modal, No confirm())
+       ========================================== -->
+  <div id="reset-modal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4 backdrop-blur-xs">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-xl p-6 space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+        </div>
+        <div>
+          <h3 class="font-bold text-slate-900">Reset Data ke Awal?</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Semua perubahan akan disinkronkan ulang ke 132 kontak asli dari spreadsheet.</p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" id="btn-cancel-reset" class="px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer">Batal</button>
+        <button type="button" id="btn-confirm-reset" class="px-4 py-2 text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-lg cursor-pointer">Ya, Reset Data</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       APPLICATION SCRIPT (Firebase Real-Time Cloud Sync + Role Monitoring)
+       ========================================================================= -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      updateDoc,
+      onSnapshot,
+      collection,
+      getDocs,
+      writeBatch
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. INITIAL DATASET (132 CONTACTS FROM SPREADSHEET)
+    // =========================================================================
+    const INITIAL_CONTACTS = [
+      {no:1,company:"Agro Gunung Sari",info:"",contactName:"Denis chandra",position:"Sales",specialise:"-",website:"-",phone:"0852-1525-3355",email:"-",source:"Food Ingredients Asia (FI-Asia)",status:"Pending",lastContacted:"-"},
+      {no:2,company:"Panca Nature",info:"menunggu feedback dan sudah di hubungi tanggal 03/12/26",contactName:"Ina Sawitri",position:"Purchasing Staff",specialise:"Cosmetics and Herbal",website:"-",phone:"0858-1000-0501",email:"purchasing@pancanature.com",source:"Food Ingredients Asia (FI-Asia)",status:"Negotiation",lastContacted:"2026-12-03"},
+      {no:3,company:"Kitchen Therapy Indonesia",info:"",contactName:"Veronika",position:"Sales",specialise:"baking tools",website:"-",phone:"0811-6527-208",email:"-",source:"Food Ingredients Asia (FI-Asia)",status:"Pending",lastContacted:"-"},
+      {no:4,company:"Anugerah Alam Makmur Abadi",info:"menunggu feedback dan sudah di hubungi tanggal 03/12/26",contactName:"Veronica Lanny",position:"Sales",specialise:"Food",website:"www.anugerah-alam.com",phone:"0821-8791-4940",email:"veronica.lanny@anugerah-alam.com",source:"Food Ingredients Asia (FI-Asia)",status:"Negotiation",lastContacted:"2026-12-03"},
+      {no:5,company:"Indesso Aroma",info:"menunggu feedback dan sudah di hubungi tanggal 03/12/26",contactName:"Kennard Wibowo",position:"Business Development",specialise:"Aroma Ingridients",website:"www.indesso.com",phone:"0858-8323-6510",email:"kennard.wibowo@indesso.com",source:"Food Ingredients Asia (FI-Asia)",status:"Negotiation",lastContacted:"2026-12-03"},
+      {no:6,company:"Rempah Damar Mas",info:"menunggu feedback dan sudah di hubungi tanggal 03/12/26",contactName:"Ja'far Said",position:"Marketing Manager",specialise:"Spice",website:"-",phone:"0819-3892-0384",email:"cvrempahdamarmas@gmail.com",source:"Food Ingredients Asia (FI-Asia)",status:"Negotiation",lastContacted:"2026-12-03"},
+      {no:7,company:"Naturelle Inti Global",info:"menunggu feedback dan sudah di hubungi tanggal 03/12/26",contactName:"Adrian Winata",position:"Director",specialise:"Food",website:"www.niglobal.id",phone:"0821-2967-5300",email:"adrian@niglobal.id",source:"Food Ingredients Asia (FI-Asia)",status:"Negotiation",lastContacted:"2026-12-03"},
+      {no:8,company:"Terra Sun Ingredients",info:"menunggu feedback dan sudah di hubungi tanggal 03/12/26",contactName:"Hardi",position:"Sales",specialise:"Spice",website:"-",phone:"0813-8060-3086",email:"terrasun.id@gmail.com",source:"Food Ingredients Asia (FI-Asia)",status:"Negotiation",lastContacted:"2026-12-03"},
+      {no:9,company:"Girisha Enterprises",info:"menunggu feedback dan sudah di hubungi tanggal 03/12/26",contactName:"Kunal",position:"Director",specialise:"Food",website:"www.girisha.sg",phone:"0812-9210-2284",email:"kunal@girisha.com.sg/jakarta@girisha.com.sg",source:"Food Ingredients Asia (FI-Asia)",status:"Negotiation",lastContacted:"2026-12-03"},
+      {no:10,company:"Food Ingredients Asia Visitor",info:"",contactName:"Malik",position:"Sales",specialise:"-",website:"-",phone:"0813-7459-3071",email:"-",source:"Food Ingredients Asia (FI-Asia)",status:"Pending",lastContacted:"-"},
+      {no:11,company:"Boden herbs and spice",info:"menunggu feedback dan sudah di hubungi tanggal 03/12/26",contactName:"Chris Boden",position:"Sales",specialise:"herbal and spice",website:"-",phone:"0811-8702-431",email:"chrisb@batikmanor.com",source:"Food Ingredients Asia (FI-Asia)",status:"Negotiation",lastContacted:"2026-12-03"},
+      {no:12,company:"Intrafood",info:"menunggu feedback dan sudah di hubungi tanggal 03/12/26",contactName:"Lysandra",position:"Business Development",specialise:"Food",website:"www.intrafood.net",phone:"0895-0366-1402",email:"lysandra.prisillia@singabera.co.id",source:"Food Ingredients Asia (FI-Asia)",status:"Negotiation",lastContacted:"2026-12-03"},
+      {no:13,company:"Stoma Agro Niaga",info:"",contactName:"Atta",position:"Director",specialise:"Palm Oil",website:"www.stoma.stellar-idn.com",phone:"0852-6766-6621",email:"attaamru@gmail.com",source:"Food Ingredients Asia (FI-Asia)",status:"Pending",lastContacted:"-"},
+      {no:14,company:"Food Ingredients Asia Visitor",info:"",contactName:"Andi Jhon",position:"Sales",specialise:"-",website:"-",phone:"0878-7663-5510",email:"-",source:"Food Ingredients Asia (FI-Asia)",status:"Pending",lastContacted:"-"},
+      {no:15,company:"Visa Care",info:"",contactName:"Delvi Vija",position:"Sales",specialise:"-",website:"-",phone:"0822-1105-3856",email:"-",source:"Food Ingredients Asia (FI-Asia)",status:"Pending",lastContacted:"-"},
+      {no:16,company:"Javelo Terra Lestari",info:"",contactName:"Cahaya",position:"Chief Marketing Officer",specialise:"Palm Sugar",website:"www.javeloterralestari.com",phone:"0812-3936-3240",email:"cahaya@javeloterralestari.com",source:"Food Ingredients Asia (FI-Asia)",status:"Pending",lastContacted:"-"},
+      {no:17,company:"GL International",info:"menunggu feedback dan sudah di hubungi tanggal 03/12/26",contactName:"Lisa",position:"Managing Director",specialise:"Food Ingredients",website:"www.gli.co.id",phone:"0812-1399-9788",email:"lisa.limantara@gli.co.id/gli.jakarta@gmail.com",source:"Food Ingredients Asia (FI-Asia)",status:"Negotiation",lastContacted:"2026-12-03"},
+      {no:18,company:"Phytochemindo Reksa",info:"menunggu feedback dan sudah di hubungi tanggal 03/12/26",contactName:"Gregory",position:"Commisioner",specialise:"Herbal",website:"www.phytochemindo.com",phone:"(021)29561253",email:"gkalona@phytochemindo.com",source:"Food Ingredients Asia (FI-Asia)",status:"Negotiation",lastContacted:"2026-12-03"},
+      {no:19,company:"Food Ingredients Asia Visitor",info:"",contactName:"Rizwan",position:"Sales",specialise:"-",website:"-",phone:"0812-1295-6228",email:"-",source:"Food Ingredients Asia (FI-Asia)",status:"Pending",lastContacted:"-"},
+      {no:20,company:"Dental surgery",info:"",contactName:"Wafai",position:"Doctor",specialise:"Trading",website:"-",phone:"0821-2506-7370",email:"ms_wafai@yahoo.com",source:"Food Ingredients Asia (FI-Asia)",status:"Pending",lastContacted:"-"},
+      {no:21,company:"Choice Plus",info:"",contactName:"Admin Purchasing",position:"Purchasing Staff",specialise:"Food",website:"www.biscuits.com",phone:"0857-3628-7610",email:"adminpurchase8@gmail.com",source:"Food Ingredients Asia (FI-Asia)",status:"Pending",lastContacted:"-"},
+      {no:22,company:"Fast Innovative Herbal",info:"menunggu feedback dan sudah di hubungi tanggal 03/12/26",contactName:"Maheda",position:"Director",specialise:"Herbal",website:"fast1herbal.co.id",phone:"0812-906-1489",email:"maheda@fast1.co.id",source:"Food Ingredients Asia (FI-Asia)",status:"Negotiation",lastContacted:"2026-12-03"},
+      {no:23,company:"Nexus Global",info:"",contactName:"Samra",position:"Sales",specialise:"Logistics",website:"www.ptnexusglobalventure.com",phone:"0811-8806-001",email:"samra@ptnexusglobalventure.com",source:"Food Ingredients Asia (FI-Asia)",status:"Pending",lastContacted:"-"},
+      {no:24,company:"Millenis Sourcing Traceability Services",info:"",contactName:"Aysya Pangistu",position:"Sales",specialise:"sourcing service",website:"www.millenis.co.id",phone:"0821-537-8295",email:"aysya@millenisindonesia.com",source:"Food Ingredients Asia (FI-Asia)",status:"Pending",lastContacted:"-"},
+      {no:25,company:"Tropika Spices",info:"menunggu feedback dan sudah di hubungi tanggal 03/12/26",contactName:"Aryo Wijayanto",position:"Sales",specialise:"Spice",website:"www.tropikaspices.com",phone:"0811-967-704",email:"aryo.wp@tropikaspices.com",source:"Food Ingredients Asia (FI-Asia)",status:"Negotiation",lastContacted:"2026-12-03"},
+      {no:26,company:"Tri Aroma Tani Sejahtera",info:"",contactName:"Keane",position:"Head of business development",specialise:"Distillation",website:"www.triaroma.com",phone:"0812-1000-6233",email:"keane.g@triaroma.com",source:"Food Ingredients Asia (FI-Asia)",status:"Pending",lastContacted:"-"},
+      {no:27,company:"Prima Nusantara",info:"menunggu feedback dan sudah di hubungi tanggal 03/12/26",contactName:"Ahmad Maulana",position:"Director",specialise:"Spice",website:"www.pnagrointi.com",phone:"0813-8271-8024",email:"ahmad@pnagrointi.com",source:"Food Ingredients Asia (FI-Asia)",status:"Negotiation",lastContacted:"2026-12-03"},
+      {no:28,company:"Semarang Herbal Indoplant",info:"menunggu feedback dan sudah di hubungi tanggal 03/12/26",contactName:"Monica Widodo",position:"National Sales Executive",specialise:"Herbal",website:"www.semarangherbal.co.id",phone:"0856-0156-7079",email:"monicawidodo@semarangherbal.co.id",source:"Food Ingredients Asia (FI-Asia)",status:"Negotiation",lastContacted:"2026-12-03"},
+      {no:29,company:"Shido Herbal Ingredients",info:"menunggu feedback dan sudah di hubungi tanggal 03/12/26",contactName:"Abigail Nyoto",position:"National&International sales executive",specialise:"Herbal",website:"-",phone:"0877-6131-9377",email:"abigail@semarangherbal.co.id",source:"Food Ingredients Asia (FI-Asia)",status:"Negotiation",lastContacted:"2026-12-03"},
+      {no:30,company:"Indofood",info:"menunggu feedback dan sudah di hubungi tanggal 03/12/26",contactName:"Naiktua",position:"QA",specialise:"Food",website:"www.indofoodcbp.com",phone:"0852-6181-5355",email:"naiktua.sinabutar@icbp.indofood.co.id",source:"Food Ingredients Asia (FI-Asia)",status:"Negotiation",lastContacted:"2026-12-03"},
+      {no:31,company:"Cahaya Mandiri Anugerah",info:"",contactName:"Dian Ayu",position:"Marketing Manager",specialise:"Spice",website:"-",phone:"0851-7672-8015",email:"azizahuno420@gmail.com",source:"Food Ingredients Asia (FI-Asia)",status:"Pending",lastContacted:"-"},
+      {no:32,company:"Yaman Pangan Indonesia",info:"menunggu feedback dan sudah di hubungi tanggal 03/12/26",contactName:"Aulia",position:"Staff Purchase",specialise:"Food",website:"-",phone:"0895-2292-0770",email:"purchase.ypi@gmail.com",source:"Food Ingredients Asia (FI-Asia)",status:"Negotiation",lastContacted:"2026-12-03"},
+      {no:33,company:"Djarum",info:"menunggu feedback dan sudah di hubungi tanggal 27/11/26",contactName:"Ary Widinata",position:"Sales",specialise:"Cigarette",website:"www.djarum.com",phone:"-",email:"arya.widinatha@djarum.com",source:"Food Ingredients Asia (FI-Asia)",status:"Negotiation",lastContacted:"2026-11-27"},
+      {no:34,company:"Mero Sekawan Jaya",info:"",contactName:"Angie",position:"Sales",specialise:"Food",website:"www.merobaking.co.id",phone:"0811-999-7216",email:"angie.angkoso@gmail.com",source:"Food Ingredients Asia (FI-Asia)",status:"Pending",lastContacted:"-"},
+      {no:35,company:"Sido Muncul",info:"menunggu feedback dan sudah di hubungi tanggal 03/12/26",contactName:"Elisa",position:"Sales&Marketing Manager",specialise:"Herbal",website:"www.semarangherbal.co.id",phone:"0857-9491-2499",email:"elisa@semarangherbal.co.id",source:"Food Ingredients Asia (FI-Asia)",status:"Negotiation",lastContacted:"2026-12-03"},
+      {no:36,company:"Aneka Kreasi Nusantara",info:"",contactName:"Nova Wardany",position:"Purchasing Staff",specialise:"Food",website:"-",phone:"0812-821-8518",email:"nova.wardany@anekakreasinusantara.com",source:"Food Ingredients Asia (FI-Asia)",status:"Pending",lastContacted:"-"},
+      {no:37,company:"Karya Agro Nasional",info:"menunggu feedback dan sudah di hubungi tanggal 03/12/26",contactName:"Nasrul Fatah",position:"CEO",specialise:"Herbal",website:"www.karyaagronesia.com",phone:"0812-9699-8829",email:"nasrul@karyaagronesia.com",source:"Food Ingredients Asia (FI-Asia)",status:"Negotiation",lastContacted:"2026-12-03"},
+      {no:38,company:"New Zealand Fernbaby Investmen Group",info:"menunggu feedback dan sudah di hubungi tanggal 03/12/26",contactName:"Nadiyah",position:"Assistant director",specialise:"baby food",website:"www.fernbabynewzealand.co.nz",phone:"(+64)277117777",email:"newzealandfernbaby@gmail.com",source:"Food Ingredients Asia (FI-Asia)",status:"Negotiation",lastContacted:"2026-12-03"},
+      {no:39,company:"Nabati",info:"menunggu feedback dan sudah di hubungi tanggal 03/12/26",contactName:"Dodih",position:"Raw material assistant Manager",specialise:"Food",website:"www.nabatigroup.com",phone:"0819-1277-2777",email:"dodih.sahrul@nabatisnack.co.id",source:"Food Ingredients Asia (FI-Asia)",status:"Negotiation",lastContacted:"2026-12-03"},
+      {no:40,company:"Weavora",info:"",contactName:"Adytia Anugrah",position:"Founder&CEO",specialise:"Handicraft",website:"www.weavora.org",phone:"0821-4419-5404",email:"anugrahdityaa@gmail.com/info@weavora.org",source:"Food Ingredients Asia (FI-Asia)",status:"Pending",lastContacted:"-"},
+      {no:41,company:"Indomalaya",info:"menunggu feedback dan sudah di hubungi tanggal 03/12/26",contactName:"Krishna",position:"Director",specialise:"Spices",website:"-",phone:"(+62)8567092935",email:"kriishnanwani@gmail.com",source:"Food Ingredients Asia (FI-Asia)",status:"Negotiation",lastContacted:"2026-12-03"},
+      {no:42,company:"Fisco Natura",info:"",contactName:"Adriany Al Rasjid",position:"CEO",specialise:"Cocoa powder and butter",website:"www.fizcoindo.com",phone:"0812-8407-064",email:"adriany0204@gmail.com",source:"Trade Expo Indonesia (TEI)",status:"Pending",lastContacted:"-"},
+      {no:43,company:"Menses",info:"menunggu feedback dan sudah di hubungi tanggal 01/12/12",contactName:"Cindy Barbara",position:"Promotion",specialise:"Herbal",website:"-",phone:"0877-8217-4092",email:"ci.may2305@gmail.com",source:"Trade Expo Indonesia (TEI)",status:"Negotiation",lastContacted:"2012-12-01"},
+      {no:44,company:"Goldi Asiana Pangan",info:"menunggu feedback dan sudah di hubungi tanggal 03/12/26",contactName:"Kenny Haway",position:"Sales",specialise:"Food",website:"www.goldiheritage.com",phone:"(+62) 818-305431",email:"kenny@goldiheritage.com",source:"Trade Expo Indonesia (TEI)",status:"Pending",lastContacted:"-"},
+      {no:45,company:"Al-Barr Exim",info:"menunggu feedback dan sudah di hubungi tanggal 01/12/14",contactName:"Sayed",position:"International Trade",specialise:"Trading",website:"www.albarrexim.com",phone:"(+62) 81818666616",email:"cmd@albarrexim.com",source:"Trade Expo Indonesia (TEI)",status:"Negotiation",lastContacted:"2014-12-01"},
+      {no:46,company:"Al awael",info:"",contactName:"Bilal Cherif",position:"Sales",specialise:"Food",website:"-",phone:"(+62) 81296411298",email:"ptamasitradinginternational@gmail.com",source:"Trade Expo Indonesia (TEI)",status:"Pending",lastContacted:"-"},
+      {no:47,company:"Vyan Artha Nusantara",info:"menunggu feedback dan sudah di hubungi tanggal 01/12/16",contactName:"Munita Sari",position:"CEO",specialise:"Coconut Shell",website:"www.vyanarthanusantara.com",phone:"(+62) 887-4373-35916",email:"vyanartha.marketing@gmail.com",source:"Trade Expo Indonesia (TEI)",status:"Negotiation",lastContacted:"2016-12-01"},
+      {no:48,company:"Gole Global Asia",info:"",contactName:"Mohamed Aden",position:"Director",specialise:"-",website:"-",phone:"(+62) 8577-205-1900",email:"shoobaay@gmail.com",source:"Trade Expo Indonesia (TEI)",status:"Pending",lastContacted:"-"},
+      {no:49,company:"AL manat Trading",info:"",contactName:"Hamad Alolayan",position:"Executive Director",specialise:"Trading",website:"-",phone:"(+966) 505427162",email:"almanattrading@gmail.com",source:"Trade Expo Indonesia (TEI)",status:"Pending",lastContacted:"-"},
+      {no:50,company:"Aditya energy resource",info:"",contactName:"Indra Gunawan",position:"Marketing Staff",specialise:"Coal Trading",website:"www.adityaaenergyresource.com",phone:"(+62) 815 4556 4157",email:"indra@adityaaenergyresource.com",source:"Trade Expo Indonesia (TEI)",status:"Pending",lastContacted:"-"},
+      {no:51,company:"Bushido",info:"",contactName:"Malik Nadeem",position:"Founder&CEO",specialise:"Medical Equipment",website:"www.bushidoinstruments.com",phone:"(+92) 300 9611909",email:"nadeem@bushidoinstruments.com",source:"Trade Expo Indonesia (TEI)",status:"Pending",lastContacted:"-"},
+      {no:52,company:"Global Tropika Indonesia",info:"menunggu feedback dan sudah di hubungi tanggal 01/12/21",contactName:"Erick Ricardo",position:"Sales",specialise:"Spices",website:"www.globaltropikaindonesia.com",phone:"(+62) 817 197 288",email:"erick@globaltropikaindonesia.com",source:"Trade Expo Indonesia (TEI)",status:"Negotiation",lastContacted:"2021-12-01"},
+      {no:53,company:"Trade Expo Visitor",info:"",contactName:"Yao",position:"Visitor",specialise:"-",website:"-",phone:"0852-9199-0703",email:"-",source:"Trade Expo Indonesia (TEI)",status:"Pending",lastContacted:"-"},
+      {no:54,company:"Trade Expo Visitor",info:"menunggu feedback dan sudah di hubungi tanggal 01/12/23",contactName:"Elvis",position:"Papua Nugini Visitor",specialise:"-",website:"-",phone:"-",email:"elvismarangmesi@gmail.com",source:"Trade Expo Indonesia (TEI)",status:"Negotiation",lastContacted:"2023-12-01"},
+      {no:55,company:"Trade Expo Visitor",info:"",contactName:"Ridla Alfaruqi",position:"Visitor",specialise:"-",website:"-",phone:"(+687) 8555 11",email:"-",source:"Trade Expo Indonesia (TEI)",status:"Pending",lastContacted:"-"},
+      {no:56,company:"Siklus Alam Nusantara",info:"menunggu feedback dan sudah di hubungi tanggal 01/12/25",contactName:"Abdul Azis",position:"Director",specialise:"Circular Economy",website:"-",phone:"0812-1900-8978",email:"siklusalamnusantara@gmail.com",source:"Trade Expo Indonesia (TEI)",status:"Negotiation",lastContacted:"2025-12-01"},
+      {no:57,company:"Zaiya Niaga Exportindo",info:"menunggu feedback dan sudah di hubungi tanggal 01/12/26",contactName:"Zaiyanatul Mufrida",position:"Director",specialise:"Spices",website:"www.spiceindo.com",phone:"0877-1023-4520",email:"pt.zaiya.niaga@gmail.com",source:"Trade Expo Indonesia (TEI)",status:"Negotiation",lastContacted:"2026-12-01"},
+      {no:58,company:"Global Trade Optima",info:"",contactName:"Firley Setiawan",position:"General Manager",specialise:"Trading",website:"www.globaltradeoptima.com",phone:"0818-0862-8800",email:"firley.setiawan@globaltradeoptima.com",source:"Trade Expo Indonesia (TEI)",status:"Pending",lastContacted:"-"},
+      {no:59,company:"ErgunKimya",info:"menunggu feedback dan sudah di hubungi tanggal 01/12/26",contactName:"Elif Kaya",position:"Sales",specialise:"Cosmetics",website:"www.ergunkimya.com",phone:"(+90)530 911 8904",email:"operation1@ergunkimya.com",source:"Trade Expo Indonesia (TEI)",status:"Negotiation",lastContacted:"2026-12-01"},
+      {no:60,company:"Trade Expo Visitor",info:"menunggu feedback dan sudah di hubungi tanggal 01/12/26",contactName:"Albert",position:"Visitor (China)",specialise:"-",website:"-",phone:"0821-4260-0101",email:"-",source:"Trade Expo Indonesia (TEI)",status:"Negotiation",lastContacted:"2026-12-01"},
+      {no:61,company:"Trade Expo Visitor",info:"menunggu feedback dan sudah di hubungi tanggal 01/12/26",contactName:"Hanif",position:"Visitor",specialise:"-",website:"-",phone:"0815-4807-6491",email:"-",source:"Trade Expo Indonesia (TEI)",status:"Negotiation",lastContacted:"2026-12-01"},
+      {no:62,company:"Indospice SDN.BHD",info:"menunggu feedback dan sudah di hubungi tanggal 01/12/26",contactName:"Eleen Tan",position:"Business Development Manager",specialise:"Spice",website:"www.indospice.com.my",phone:"012-483 8909",email:"spices@indospice.com.my",source:"Trade Expo Indonesia (TEI)",status:"Negotiation",lastContacted:"2026-12-01"},
+      {no:63,company:"Vietnam Phu Minh Khanh",info:"",contactName:"Minh Khanh",position:"Director",specialise:"food",website:"www.vanhoaasean.vn",phone:"0913 695 842",email:"phuminhkhanh@gmail.com",source:"Trade Expo Indonesia (TEI)",status:"Pending",lastContacted:"-"},
+      {no:64,company:"Madaris Trading Company",info:"",contactName:"Isa Al Shaikh",position:"Director",specialise:"Trading",website:"www.madaristrading.com",phone:"(+973) 3631 8888",email:"director@madaristrading.com",source:"Trade Expo Indonesia (TEI)",status:"Pending",lastContacted:"-"},
+      {no:65,company:"Trade Expo Visitor",info:"menunggu feedback dan sudah di hubungi tanggal 01/12/26",contactName:"Hendi",position:"Visitor",specialise:"",website:"",phone:"0811-2622-234",email:"-",source:"Trade Expo Indonesia (TEI)",status:"Negotiation",lastContacted:"2026-12-01"},
+      {no:66,company:"Aima Karya Berlian",info:"",contactName:"Devianto Ruslan",position:"Visitor",specialise:"construction",website:"-",phone:"0812-1057-3753",email:"aimakb18@gmail.com",source:"Trade Expo Indonesia (TEI)",status:"Pending",lastContacted:"-"},
+      {no:67,company:"Trade Expo Visitor",info:"",contactName:"Tatang",position:"Visitor",specialise:"-",website:"-",phone:"0877-5613-1893",email:"-",source:"Trade Expo Indonesia (TEI)",status:"Pending",lastContacted:"-"},
+      {no:68,company:"Alkasa Indo",info:"",contactName:"Amar Zikri",position:"CEO",specialise:"Trading",website:"-",phone:"(+62)89654108078",email:"cv.alkasaindo@gmail.com",source:"Trade Expo Indonesia (TEI)",status:"Pending",lastContacted:"-"},
+      {no:69,company:"Mantera",info:"",contactName:"Office",position:"admin",specialise:"Rattan",website:"www.mantera.co.id",phone:"0822-1888-1699",email:"-",source:"Trade Expo Indonesia (TEI)",status:"Pending",lastContacted:"-"},
+      {no:70,company:"Wins Kokoa Indonesia",info:"",contactName:"office",position:"admin",specialise:"Spices",website:"www.winskokoa.com",phone:"(+62)8111557103",email:"ptwinkokoaindonesia@gmail.com",source:"Trade Expo Indonesia (TEI)",status:"Pending",lastContacted:"-"},
+      {no:71,company:"Kusuma Kencana Mulya",info:"",contactName:"Fatkhul Azam",position:"Marketing",specialise:"Batik",website:"www.kusumakencanamulya.com",phone:"0812-2649-6862",email:"kkm339@gmail.com",source:"Trade Expo Indonesia (TEI)",status:"Pending",lastContacted:"-"},
+      {no:72,company:"Cahya Aroma Inti",info:"",contactName:"Yohanes Sartono",position:"Business Development Manager",specialise:"Coffee",website:"www.cahyaaromainti.com",phone:"(+62)8998786404",email:"ioannes.sartono@gmail.com",source:"Trade Expo Indonesia (TEI)",status:"Pending",lastContacted:"-"},
+      {no:73,company:"Creneau Indonesia Raya",info:"menunggu feedback dan sudah di hubungi tanggal 03/12/26",contactName:"Priscilla Tarina",position:"sales",specialise:"Spice",website:"-",phone:"(+62)89697199971",email:"sales.creindo@gmail.com",source:"Trade Expo Indonesia (TEI)",status:"Negotiation",lastContacted:"2026-12-03"},
+      {no:74,company:"Vidya Insta",info:"",contactName:"Office",position:"admin",specialise:"Coffee",website:"-",phone:"(+91)8041722212",email:"info@vidyacoffe.com",source:"Trade Expo Indonesia (TEI)",status:"Pending",lastContacted:"-"},
+      {no:75,company:"Synthite",info:"",contactName:"Office",position:"admin",specialise:"Spice",website:"www.synthite.com",phone:"(+91)4843051200",email:"info@synthite.com",source:"Trade Expo Indonesia (TEI)",status:"Pending",lastContacted:"-"},
+      {no:76,company:"Bankit Wangi",info:"",contactName:"Office",position:"admin",specialise:"Tea",website:"www.bankitwangi.com",phone:"0812-6688-0016",email:"info@bukitsari.net",source:"Trade Expo Indonesia (TEI)",status:"Pending",lastContacted:"-"},
+      {no:77,company:"Deo Jaya Indospices",info:"menunggu feedback dan sudah di hubungi tanggal 30/11/26",contactName:"Theo",position:"Director",specialise:"Spices",website:"www.djindospices.com",phone:"0812-2610-9936",email:"deojayaindospices1gmail.com",source:"Other Sources (Local Market)",status:"Negotiation",lastContacted:"2026-11-30"},
+      {no:78,company:"Sari Rasa",info:"menunggu feedback dan sudah di hubungi tanggal 30/11/26",contactName:"Dina",position:"Marketing Manager",specialise:"Food",website:"www.sarirasa.co.id",phone:"0812-4309-2170",email:"jaqueline.wong@sarirasa.co.id",source:"Other Sources (Local Market)",status:"Negotiation",lastContacted:"2026-11-30"},
+      {no:79,company:"Solinatra",info:"menunggu feedback dan sudah di hubungi tanggal 30/11/26",contactName:"Thomas",position:"Sales and Marketing Manager",specialise:"Spices",website:"www.solinatra.com",phone:"(+62) 811 9336767",email:"thomasgobinyono@solinatra.com",source:"Other Sources (Local Market)",status:"Negotiation",lastContacted:"2026-11-30"},
+      {no:80,company:"East Java&Co",info:"Tertarik dengan produk dan minta kirim sample dan harga",contactName:"Balqis",position:"Purchasing Staff",specialise:"Spices",website:"www.eastjavaco.com",phone:"(+62(0)81298171215",email:"balqis@altazor.com",source:"Other Sources (Local Market)",status:"Success",lastContacted:"2026-12-08"},
+      {no:81,company:"Bakerzin",info:"menunggu feedback dan sudah di hubungi tanggal 30/11/26",contactName:"Wu Junjie",position:"Purchasing Staff",specialise:"Food",website:"www.bakerzin.id",phone:"0812-3486-5550",email:"dara.zainal@boga.co.id/wu.junjie@boga.id/erin.arifin@boga.id",source:"Other Sources (Local Market)",status:"Negotiation",lastContacted:"2026-11-30"},
+      {no:82,company:"Sari Bumbu Indonesia",info:"menunggu feedback dan sudah di hubungi tanggal 01/12/26",contactName:"Nani",position:"Purchasing",specialise:"Spices",website:"www.saribumbuindonesia.com",phone:"(+62) 852-1900-0581",email:"nani@saribumbuindonesia.com",source:"Other Sources (Local Market)",status:"Negotiation",lastContacted:"2026-12-01"},
+      {no:83,company:"Tiga Rasa Indonesia",info:"menunggu feedback dan sudah di hubungi tanggal 01/12/26",contactName:"Risman",position:"Purchasing",specialise:"Spices",website:"www.tigarasa.com",phone:"-",email:"risman.miranti@tigarasa.com",source:"Other Sources (Local Market)",status:"Negotiation",lastContacted:"2026-12-01"},
+      {no:84,company:"Cahaya Pelita Surya",info:"menunggu feedback dan sudah di hubungi tanggal 01/12/26",contactName:"Anita",position:"Development Staff",specialise:"Spices",website:"www.cahayapelitasurya.com",phone:"-",email:"anita.khairunnisa@cahayapelitasurya.com",source:"Other Sources (Local Market)",status:"Negotiation",lastContacted:"2026-12-01"},
+      {no:85,company:"La Fancy Foods",info:"",contactName:"Filipus Densi",position:"Food Service Supervisor",specialise:"Food",website:"www.lafancyfoods.com",phone:"-",email:"horeca@lafancyfoods.com",source:"Other Sources (Local Market)",status:"Pending",lastContacted:"-"},
+      {no:86,company:"PT Masuya Graha Trikencana",info:"menunggu feedback dan sudah di hubungi tanggal 14/12/26",contactName:"Wonny arakian",position:"Purchasing Executive",specialise:"Spices",website:"www.masuya.co.id",phone:"-",email:"agatha.w@masuya.co.id",source:"Other Sources (Local Market)",status:"Pending",lastContacted:"-"},
+      {no:87,company:"Cv Miracle Agro Spices",info:"",contactName:"Sales",position:"Sales",specialise:"Spices",website:"www.miracleagrospices.com",phone:"081 13314244",email:"miracleagrospices@gmail.com",source:"Other Sources (Local Market)",status:"Pending",lastContacted:"-"},
+      {no:88,company:"Olimpic Sari Rasa",info:"",contactName:"Sales",position:"Sales",specialise:"Food",website:"-",phone:"(+62) 85168669558",email:"-",source:"Other Sources (Local Market)",status:"Pending",lastContacted:"-"},
+      {no:89,company:"Hakiki Donarta",info:"",contactName:"Sales",position:"Sales",specialise:"Spices",website:"www.hakiki.com",phone:"(+62) 81132229999",email:"-",source:"Other Sources (Local Market)",status:"Pending",lastContacted:"-"},
+      {no:90,company:"Sumatera Tropical Spices",info:"",contactName:"Andri",position:"Head of Purchasing",specialise:"Spices",website:"www.ptsts.co.id",phone:"0895-0974-6345",email:"andri@ptsts.co.id",source:"Other Sources (Local Market)",status:"Pending",lastContacted:"-"},
+      {no:91,company:"Loka Nusantara",info:"menunggu feedback dan sudah di hubungi tanggal 14/12/26",contactName:"Reza",position:"purchasing",specialise:"Spices",website:"www.lokanusantara.co.id",phone:"0822-5791-3002",email:"reza.rochadi@dataloka.co.id",source:"Other Sources (Local Market)",status:"Pending",lastContacted:"-"},
+      {no:92,company:"Bina Agro Mandiri",info:"Tertarik dengan produk dan mau order 100kg",contactName:"Office",position:"Sales",specialise:"Spices",website:"binagro.co.id",phone:"0895-3106-3880",email:"binagro@gmail.com",source:"Other Sources (Local Market)",status:"Success",lastContacted:"2026-12-09"},
+      {no:93,company:"PT Heinz ABC Indonesia",info:"menunggu feedback dan sudah di hubungi tanggal 14/12/26",contactName:"George",position:"purchasing",specialise:"Food",website:"www.abcpresident.com",phone:"(+62)21-2982-0168",email:"george.chu@kraftheinz.com",source:"Other Sources (Local Market)",status:"Pending",lastContacted:"-"},
+      {no:94,company:"PT Mayora Indah Tbk",info:"",contactName:"Yulian",position:"purchasing",specialise:"Food",website:"www.mayoraindah.co.id",phone:"-",email:"yulian.pratama@mayora.com",source:"Other Sources (Local Market)",status:"Pending",lastContacted:"-"},
+      {no:95,company:"PT Unilever Indonesia Tbk",info:"",contactName:"Marcial",position:"purchasing",specialise:"Food",website:"www.unilever.co.id",phone:"021 8082- 7000",email:"marcial.zabalo@unilever.com",source:"Other Sources (Local Market)",status:"Pending",lastContacted:"-"},
+      {no:96,company:"PT Sido Muncul Tbk",info:"",contactName:"Diki Wachyudi",position:"purchasing",specialise:"Herbal",website:"www.sidomuncul.co.id",phone:"(62 24)7692 8811",email:"diki.wachyudi@sidomuncul.co.id",source:"Other Sources (Local Market)",status:"Pending",lastContacted:"-"},
+      {no:97,company:"PT Ganesha Abaditama",info:"",contactName:"Laili",position:"purchasing",specialise:"Spices",website:"www.ganeshaabaditama.com",phone:"-",email:"laili@ganeshaabaditama.com",source:"Other Sources (Local Market)",status:"Pending",lastContacted:"-"},
+      {no:98,company:"PT Nusa Sejahtera",info:"",contactName:"Admin",position:"Admin",specialise:"Spices",website:"nusasejahtera.id",phone:"(+62) 816-977-888",email:"admin@nusasejahtera.id",source:"Other Sources (Local Market)",status:"Pending",lastContacted:"-"},
+      {no:99,company:"PT Cairo Food Indonesia",info:"",contactName:"Admin",position:"Admin",specialise:"Food",website:"www.cairofood.id",phone:"-",email:"order@cairofood.id",source:"Other Sources (Local Market)",status:"Pending",lastContacted:"-"},
+      {no:100,company:"PT Haldin Pacific Semesta",info:"",contactName:"Admin",position:"Admin",specialise:"Spices",website:"www.haldin.com",phone:"(+62)21 8998 1788",email:"info@haldin.com",source:"Other Sources (Local Market)",status:"Pending",lastContacted:"-"},
+      {no:101,company:"PT. Orang Tua Group",info:"",contactName:"Hadiono",position:"purchasing",specialise:"Food",website:"www.ot.id",phone:"817700777",email:"sianturi.tua@gmail.com/hadiono.pangestu@ot.id",source:"Other Sources (Local Market)",status:"Pending",lastContacted:"-"},
+      {no:102,company:"PT Deltomed Laboratories",info:"",contactName:"Jesslyn Rahardjo",position:"purchasing",specialise:"Herbal",website:"www.deltomed.id",phone:"(021) 531-70123",email:"jesslyn.rahardjo@deltomed.com",source:"Other Sources (Local Market)",status:"Pending",lastContacted:"-"},
+      {no:103,company:"PT Konimex",info:"",contactName:"Ellen Natasia",position:"Customer Service",specialise:"Herbal",website:"www.konimex.com",phone:"-",email:"ellen.natasia@konimex.com",source:"Other Sources (Local Market)",status:"Pending",lastContacted:"-"},
+      {no:104,company:"PT Jamu Borobudur/Nyonya Meneer",info:"",contactName:"Office",position:"Admin",specialise:"Herbal",website:"www.jamuborobudur.co.id",phone:"-",email:"office@borobudurherbal.com",source:"Other Sources (Local Market)",status:"Pending",lastContacted:"-"},
+      {no:105,company:"PT Air Mancur",info:"",contactName:"Office",position:"Admin",specialise:"Herbal",website:"www.airmancur.co.id",phone:"81806800088",email:"combicarecenter@combiphar.com",source:"Other Sources (Local Market)",status:"Pending",lastContacted:"-"},
+      {no:106,company:"PT Mustika Ratu Tbk",info:"",contactName:"Arman Tjitrosoebono",position:"purchasing",specialise:"Herbal",website:"www.mustika-ratu.co.id",phone:"(+62)21-8711291",email:"arman.tjitrosoebono@mustika-ratu.co.id",source:"Other Sources (Local Market)",status:"Pending",lastContacted:"-"},
+      {no:107,company:"PT Tresno Jamu Indonesia",info:"menunggu feedback dan sudah di hubungi tanggal 07/12/26",contactName:"Faida Zakiyah",position:"purchasing",specialise:"Herbal",website:"www.tresnojamuindonesia.com",phone:"(0282) 5297158",email:"faida.zakiyah@tresnojamuindonesia.com",source:"Other Sources (Local Market)",status:"Negotiation",lastContacted:"2026-12-07"},
+      {no:108,company:"PT Lasallefood Indonesia",info:"menunggu feedback dan sudah di hubungi tanggal 07/12/26",contactName:"Customer Service",position:"Customer Service",specialise:"Food",website:"www.lasallefood.id",phone:"(+62)218710303",email:"customerservice@lasallefood.co.id",source:"Other Sources (Local Market)",status:"Negotiation",lastContacted:"2026-12-07"},
+      {no:109,company:"PT Gunacipta Multirasa",info:"",contactName:"Customer Service",position:"Customer Service",specialise:"Food",website:"www.gunacipta.co.id",phone:"(+6221) 544 2573-75",email:"-",source:"Other Sources (Local Market)",status:"Pending",lastContacted:"-"},
+      {no:110,company:"PT Universal Trade Services Tangerang",info:"",contactName:"Customer Service",position:"Customer Service",specialise:"Spices",website:"www.universaltrading-int.com",phone:"tel;+623187857768",email:"infotrading@universaltrading-int.com",source:"Other Sources (Local Market)",status:"Pending",lastContacted:"-"},
+      {no:111,company:"PT. Sinar Sosro",info:"menunggu feedback dan sudah di hubungi tanggal 07/12/26",contactName:"Customer Service",position:"Customer Service",specialise:"Food",website:"www.sinarsosrogunungslamat.id",phone:"https://wa.me/622145856100",email:"contactus@sosro.com",source:"Other Sources (Local Market)",status:"Negotiation",lastContacted:"2026-12-07"},
+      {no:112,company:"PT. Kalbe",info:"menunggu feedback dan sudah di hubungi tanggal 07/12/26",contactName:"Customer Service",position:"Customer Service",specialise:"Herbal",website:"www.kalbe.co.id",phone:"tel:+62214287388889",email:"corp.comm@kalbecorp.com",source:"Other Sources (Local Market)",status:"Negotiation",lastContacted:"2026-12-07"},
+      {no:113,company:"PT Gujati 59 Utama",info:"menunggu feedback dan sudah di hubungi tanggal 07/12/26",contactName:"Customer Service",position:"Customer Service",specialise:"Herbal",website:"www.jamugujati.co.id",phone:"(+62)815 48 4949 50",email:"gujati59@herbalgujati.co.id",source:"Other Sources (Local Market)",status:"Negotiation",lastContacted:"2026-12-07"},
+      {no:114,company:"PtT Universal Trade Services Tangerang",info:"Interested with product, chat and call on 07/12/2026",contactName:"Mieke",position:"Staff",specialise:"Trade",website:"-",phone:"0856-7787-871",email:"-",source:"Other Sources (Local Market)",status:"Success",lastContacted:"2026-12-07"},
+      {no:115,company:"PT Gudang Garam Tbk",info:"",contactName:"Customer Service",position:"Customer Service",specialise:"Cigarette",website:"www.gudanggaramtbk.com",phone:"(+6221) 2955.7000",email:"-",source:"Other Sources (Local Market)",status:"Pending",lastContacted:"-"},
+      {no:116,company:"PT Garuda Food",info:"",contactName:"Customer Service",position:"Customer Service",specialise:"Food",website:"www.garudafood.com",phone:"(+62) 811-1200-5000",email:"-",source:"Other Sources (Local Market)",status:"Pending",lastContacted:"-"},
+      {no:117,company:"PT Nojorono Tobacco International",info:"",contactName:"Customer Service",position:"Customer Service",specialise:"Cigarette",website:"www.nojorono.com",phone:"(+62) 291 437 099",email:"contact@nojorono.com",source:"Other Sources (Local Market)",status:"Pending",lastContacted:"-"},
+      {no:118,company:"PT Bentoel Internasional Investama Tbk",info:"",contactName:"Customer Service",position:"Customer Service",specialise:"Cigarette",website:"www.bantoelgroup.com",phone:"(+62)21 526 8388",email:"contact_indonesia@bat.com",source:"Other Sources (Local Market)",status:"Pending",lastContacted:"-"},
+      {no:119,company:"PT Van Aroma",info:"",contactName:"Customer Service",position:"Customer Service",specialise:"Atsiri",website:"www.vanaroma.com",phone:"(+62)218677003",email:"info@vanaroma.com",source:"Other Sources (Local Market)",status:"Pending",lastContacted:"-"},
+      {no:120,company:"PT Djasula Wangi",info:"",contactName:"Sales",position:"Sales",specialise:"Atsiri",website:"www.djasula.co.id",phone:"(021) 4209808",email:"sales@djasula.co.id",source:"Other Sources (Local Market)",status:"Pending",lastContacted:"-"},
+      {no:121,company:"PT Esential Atsiri Indonesia",info:"",contactName:"Customer Service",position:"Customer Service",specialise:"Atsiri",website:"www.esensiaoil.co.id",phone:"-",email:"esensial.atsiri.indonesia@gmail.com",source:"Other Sources (Local Market)",status:"Pending",lastContacted:"-"},
+      {no:122,company:"PT Sasa Inti",info:"",contactName:"Albert Dinata",position:"purchasing",specialise:"Spices",website:"www.sasa.co.id",phone:"(+62)215616293",email:"albert.dinata@sasa.co.id",source:"Other Sources (Local Market)",status:"Pending",lastContacted:"-"},
+      {no:123,company:"PT Magfood Inovasi Pangan",info:"",contactName:"Yanty Warko",position:"purchasing",specialise:"Food",website:"www.magfood.com",phone:"https://wa.me/628111397161",email:"yanty_warko@magfood.com",source:"Other Sources (Local Market)",status:"Pending",lastContacted:"-"},
+      {no:124,company:"PT Santos Jaya Abadi (Kapal Api)",info:"",contactName:"Customer Service",position:"Customer Service",specialise:"Coffee",website:"www.santosjayaabadi.co.id",phone:"0858-8015-0220",email:"cs@kapalapi.co.id",source:"Other Sources (Local Market)",status:"Pending",lastContacted:"-"},
+      {no:125,company:"PT Ultra Jaya Milk Industry & Trading Company Tbk",info:"",contactName:"Customer Service",position:"Customer Service",specialise:"Food",website:"www.ultrajaya.co.id",phone:"0 800 11 85872",email:"customer_care@ultrajaya.co.id",source:"Other Sources (Local Market)",status:"Pending",lastContacted:"-"},
+      {no:126,company:"PT Mitra Ayu Adi Pratama",info:"",contactName:"Jessica Kamal",position:"purchasing",specialise:"Herbal",website:"www.ptmitraayu.com",phone:"(+62) 813 7443 4999",email:"jessica.kamal@ptmitraayu.com",source:"Other Sources (Local Market)",status:"Pending",lastContacted:"-"},
+      {no:127,company:"PT Kino Indonesia Tbk",info:"",contactName:"Customer Service",position:"Customer Service",specialise:"Food",website:"www.kino.co.id",phone:"021 8082 1100",email:"customercare@kino.co.id",source:"Other Sources (Local Market)",status:"Pending",lastContacted:"-"},
+      {no:128,company:"PT Nusantara Bangkit Sejahtera",info:"",contactName:"Customer Service",position:"Customer Service",specialise:"Cigarette",website:"www.bangkito.com",phone:"0857-9967-9600",email:"nusbangse@gmail.com",source:"Other Sources (Local Market)",status:"Pending",lastContacted:"-"},
+      {no:129,company:"PT Wismilak Inti Makmur Tbk",info:"",contactName:"Customer Service",position:"Customer Service",specialise:"Cigarette",website:"www.wismilak.com",phone:"0831 2952899",email:"information@wismilak.com",source:"Other Sources (Local Market)",status:"Pending",lastContacted:"-"},
+      {no:130,company:"PT Sukasari Mitra Mandiri",info:"",contactName:"Marketing",position:"Marketing",specialise:"Food",website:"www.sukasari.co.id",phone:"0895-0101-0011",email:"marketing@sukasari.co.id",source:"Other Sources (Local Market)",status:"Pending",lastContacted:"-"},
+      {no:131,company:"PT Wowin Purnomo Putera",info:"",contactName:"Customer Service",position:"Customer Service",specialise:"Food",website:"www.wowinfood.co.id",phone:"0812-1630-1220",email:"wowinfood@gmail.com",source:"Other Sources (Local Market)",status:"Pending",lastContacted:"-"},
+      {no:132,company:"PT Boga Makmur Wijaya / J.CO Donuts & Coffee",info:"",contactName:"Customer Service",position:"Customer Service",specialise:"Food",website:"www.jcodonuts.com",phone:"0821-297725559",email:"marketingboga@boga.co.id",source:"Other Sources (Local Market)",status:"Pending",lastContacted:"-"}
+    ];
+
+    const PRIORITY_ACTIONS = [
+      { no: 80, priority: "HIGH", action: "Requested product sample & price list -> Backup by email" },
+      { no: 92, priority: "HIGH", action: "Requested product sample & price list (order 100kg) -> Confirm shipping address & send quote" },
+      { no: 114, priority: "HIGH", action: "Requested product sample & price list -> Backup by phone" },
+      { no: 33, priority: "MEDIUM", action: "Contacted 27/11/26 date passed -> will be backup by phone and email" },
+      { no: 77, priority: "MEDIUM", action: "Contacted 30/11/26 date passed -> will be backup by phone and email" },
+      { no: 81, priority: "MEDIUM", action: "Contacted 30/11/26 date passed -> will be backup by phone and email" }
+    ];
+
+    const SECTOR_NOTES = {
+      "Food & Ingredients": "High volume; 13 in negotiation",
+      "Spices": "Highest conversion (2 Success, 15 Nego)",
+      "Herbal & Cosmetics": "Strong engagement (63.2% reached)",
+      "Visitor": "Mostly booth visitors; need qualification",
+      "Others": "Logistics, Palm Oil, Coco, Medical, etc.",
+      "Trading": "1 Success (Universal Trade Services)",
+      "Cigarette / Tobacco": "Major manufacturers (Djarum, Gudang Garam, etc.)",
+      "Essential Oils & Aroma": "High synergy for cinnamon bark/leaf oil",
+      "Coffee & Tea": "Untapped segment (0 contacted yet)"
+    };
+
+    const INITIAL_LOGS = [
+      {
+        id: "seed-1",
+        actor: "Sistem CRM",
+        role: "System",
+        company: "132 Kontak Bisnis",
+        summary: "Database pipeline awal dimuat & siap dipantau secara real-time oleh Manager dan Direktur.",
+        timestamp: new Date().toISOString()
+      }
+    ];
+
+    // =========================================================================
+    // 2. AUTHENTICATION & ROLE CONFIGURATION
+    // =========================================================================
+    const DEMO_USERS = {
+      sales: { password: "crm123", name: "Sales Team", role: "Editor" },
+      manager: { password: "mgr123", name: "Sales Manager", role: "Manager" },
+      direktur: { password: "dir123", name: "Direktur", role: "Director" }
+    };
+
+    const SESSION_KEY = "crm_business_session_v2";
+    const LOCAL_CONTACTS_KEY = "crm_business_contacts_fallback_v2";
+    const LOCAL_LOGS_KEY = "crm_business_logs_fallback_v2";
+
+    let currentSession = null;
+    let contacts = [];
+    let activityLogs = [];
+    let activeTab = "dashboard";
+
+    // Firebase runtime state
+    let db = null;
+    let authUser = null;
+    let cloudAvailable = false;
+    let unsubContacts = null;
+    let unsubLogs = null;
+
+    const appId = typeof __app_id !== "undefined" ? __app_id : "business-contact-crm";
+
+    function isEditor() {
+      return currentSession && currentSession.role === "Editor";
+    }
+
+    function isManager() {
+      return currentSession && currentSession.role === "Manager";
+    }
+
+    function isDirector() {
+      return currentSession && currentSession.role === "Director";
+    }
+
+    function loadSession() {
+      try {
+        const raw = window.sessionStorage.getItem(SESSION_KEY) || window.localStorage.getItem(SESSION_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.username && parsed.role) return parsed;
+        }
+      } catch (e) {
+        // Ignore storage errors
+      }
+      return null;
+    }
+
+    function persistSession(session) {
+      try {
+        if (session) {
+          const serialized = JSON.stringify(session);
+          window.sessionStorage.setItem(SESSION_KEY, serialized);
+          window.localStorage.setItem(SESSION_KEY, serialized);
+        } else {
+          window.sessionStorage.removeItem(SESSION_KEY);
+          window.localStorage.removeItem(SESSION_KEY);
+        }
+      } catch (e) {
+        // Ignore storage errors
+      }
+    }
+
+    // =========================================================================
+    // 3. FIREBASE INITIALIZATION, SEEDING & REAL-TIME LISTENERS
+    // =========================================================================
+    function getContactsCollectionRef() {
+      return collection(db, "artifacts", appId, "public", "data", "contacts");
+    }
+
+    function getContactDocRef(no) {
+      return doc(db, "artifacts", appId, "public", "data", "contacts", `contact_${String(no).padStart(4, "0")}`);
+    }
+
+    function getLogsCollectionRef() {
+      return collection(db, "artifacts", appId, "public", "data", "activity_logs");
+    }
+
+    function updateSyncBadge(mode, detailText = "") {
+      const badge = document.getElementById("sync-status-badge");
+      const textEl = document.getElementById("sync-status-text");
+      const labelEl = document.getElementById("last-sync-label");
+      const nowStr = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+      if (mode === "live") {
+        badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200";
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 live-dot"></span><span>Live Cloud Sync</span>`;
+        labelEl.textContent = detailText || `Terhubung ke Cloud • Update terakhir ${nowStr}`;
+      } else if (mode === "syncing") {
+        badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-sky-50 text-sky-700 border border-sky-200";
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-sky-500 live-dot"></span><span>Menyinkronkan...</span>`;
+        labelEl.textContent = detailText || `Menyimpan perubahan pada ${nowStr}`;
+      } else {
+        badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200";
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>Mode Lokal / Fallback</span>`;
+        labelEl.textContent = detailText || `Sinkronisasi lokal aktif (${nowStr})`;
+      }
+      if (textEl) textEl.textContent = mode === "live" ? "Live Cloud Sync" : "Mode Lokal";
+    }
+
+    function loadLocalFallback() {
+      try {
+        const rawC = window.localStorage.getItem(LOCAL_CONTACTS_KEY);
+        if (rawC) {
+          const parsedC = JSON.parse(rawC);
+          if (Array.isArray(parsedC) && parsedC.length > 0) {
+            contacts = parsedC;
+          } else {
+            contacts = JSON.parse(JSON.stringify(INITIAL_CONTACTS));
+          }
+        } else {
+          contacts = JSON.parse(JSON.stringify(INITIAL_CONTACTS));
+        }
+
+        const rawL = window.localStorage.getItem(LOCAL_LOGS_KEY);
+        if (rawL) {
+          const parsedL = JSON.parse(rawL);
+          if (Array.isArray(parsedL)) activityLogs = parsedL;
+        }
+        if (!activityLogs.length) {
+          activityLogs = [...INITIAL_LOGS];
+        }
+      } catch (e) {
+        contacts = JSON.parse(JSON.stringify(INITIAL_CONTACTS));
+        activityLogs = [...INITIAL_LOGS];
+      }
+    }
+
+    function saveLocalFallback() {
+      try {
+        window.localStorage.setItem(LOCAL_CONTACTS_KEY, JSON.stringify(contacts));
+        window.localStorage.setItem(LOCAL_LOGS_KEY, JSON.stringify(activityLogs.slice(0, 60)));
+      } catch (e) {
+        // Ignore storage errors
+      }
+    }
+
+    async function seedCloudIfEmpty() {
+      if (!cloudAvailable || !db || !authUser) return;
+      try {
+        const snap = await getDocs(getContactsCollectionRef());
+        if (snap.empty) {
+          updateSyncBadge("syncing", "Menginisialisasi 132 kontak ke database cloud...");
+          const chunkSize = 40;
+          for (let i = 0; i < INITIAL_CONTACTS.length; i += chunkSize) {
+            const batch = writeBatch(db);
+            const slice = INITIAL_CONTACTS.slice(i, i + chunkSize);
+            slice.forEach(item => {
+              batch.set(getContactDocRef(item.no), item);
+            });
+            await batch.commit();
+          }
+
+          for (const log of INITIAL_LOGS) {
+            await setDoc(doc(getLogsCollectionRef(), log.id), log);
+          }
+          updateSyncBadge("live", "132 kontak berhasil dimuat ke cloud");
+        }
+      } catch (err) {
+        console.warn("Seed cloud fallback:", err);
+      }
+    }
+
+    function startCloudListeners() {
+      if (!cloudAvailable || !db || !authUser) return;
+
+      if (unsubContacts) unsubContacts();
+      if (unsubLogs) unsubLogs();
+
+      unsubContacts = onSnapshot(
+        getContactsCollectionRef(),
+        (snapshot) => {
+          if (!snapshot.empty) {
+            const fetched = [];
+            snapshot.forEach(d => {
+              const data = d.data();
+              if (data && typeof data.no === "number") {
+                fetched.push(data);
+              }
+            });
+            fetched.sort((a, b) => a.no - b.no);
+            contacts = fetched;
+            saveLocalFallback();
+            updateSyncBadge("live");
+            if (currentSession) refreshAll();
+          } else {
+            seedCloudIfEmpty();
+          }
+        },
+        (error) => {
+          console.warn("Contacts listener error:", error);
+          updateSyncBadge("local", "Beralih ke cache lokal");
+        }
+      );
+
+      unsubLogs = onSnapshot(
+        getLogsCollectionRef(),
+        (snapshot) => {
+          const logs = [];
+          snapshot.forEach(d => {
+            const data = d.data();
+            if (data && data.timestamp) logs.push(data);
+          });
+          logs.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+          if (logs.length > 0) {
+            activityLogs = logs.slice(0, 50);
+            saveLocalFallback();
+            if (currentSession) renderActivityFeed();
+          }
+        },
+        (error) => {
+          console.warn("Logs listener error:", error);
+        }
+      );
+    }
+
+    async function initFirebaseBackend() {
+      loadLocalFallback();
+      try {
+        if (typeof __firebase_config === "undefined" || !__firebase_config) {
+          updateSyncBadge("local", "Menggunakan penyimpanan lokal");
+          return;
+        }
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+          const cred = await signInWithCustomToken(auth, __initial_auth_token);
+          authUser = cred.user;
+        } else {
+          const cred = await signInAnonymously(auth);
+          authUser = cred.user;
+        }
+
+        cloudAvailable = Boolean(db && authUser);
+        if (cloudAvailable) {
+          updateSyncBadge("live");
+          await seedCloudIfEmpty();
+          startCloudListeners();
+        }
+      } catch (err) {
+        console.warn("Firebase init fallback to local:", err);
+        cloudAvailable = false;
+        updateSyncBadge("local", "Mode lokal aktif");
+      }
+    }
+
+    async function recordActivity(company, summary) {
+      const entry = {
+        id: `log_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        actor: currentSession ? currentSession.name : "Pengguna",
+        role: currentSession ? currentSession.role : "User",
+        company: company || "Pipeline",
+        summary,
+        timestamp: new Date().toISOString()
+      };
+
+      activityLogs = [entry, ...activityLogs].slice(0, 50);
+      saveLocalFallback();
+      renderActivityFeed();
+
+      if (cloudAvailable && db && authUser) {
+        try {
+          await setDoc(doc(getLogsCollectionRef(), entry.id), entry);
+        } catch (err) {
+          console.warn("Failed saving log to cloud:", err);
+        }
+      }
+    }
+
+    // =========================================================================
+    // 4. UI HELPERS & FORMATTERS
+    // =========================================================================
+    function showToast(message, type = "success") {
+      const container = document.getElementById("toast-container");
+      const el = document.createElement("div");
+      const bg = type === "success"
+        ? "bg-teal-800 text-white"
+        : type === "warning"
+          ? "bg-amber-700 text-white"
+          : "bg-slate-800 text-white";
+      el.className = `${bg} px-4 py-2.5 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 transition-all duration-300`;
+      el.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatRelativeTime(isoString) {
+      if (!isoString) return "Baru saja";
+      const date = new Date(isoString);
+      if (isNaN(date.getTime())) return "Baru saja";
+      const diffSec = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
+      if (diffSec < 60) return `${diffSec} dtk lalu`;
+      const diffMin = Math.floor(diffSec / 60);
+      if (diffMin < 60) return `${diffMin} mnt lalu`;
+      const diffHour = Math.floor(diffMin / 60);
+      if (diffHour < 24) return `${diffHour} jam lalu`;
+      return date.toLocaleDateString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+    }
+
+    function classifySector(c) {
+      const s = (c.specialise || "").toLowerCase();
+      const comp = (c.company || "").toLowerCase();
+      if (s.includes("spice")) return "Spices";
+      if (s.includes("herbal") || s.includes("cosmetic")) return "Herbal & Cosmetics";
+      if (s.includes("food") || s.includes("cocoa") || s.includes("palm sugar") || s.includes("baking")) return "Food & Ingredients";
+      if (s.includes("cigarette")) return "Cigarette / Tobacco";
+      if (s.includes("atsiri") || s.includes("aroma") || s.includes("distillation")) return "Essential Oils & Aroma";
+      if (s.includes("coffee") || s.includes("tea")) return "Coffee & Tea";
+      if (s.includes("trad")) return "Trading";
+      if (comp.includes("visitor") || (c.position || "").toLowerCase().includes("visitor")) return "Visitor";
+      return "Others";
+    }
+
+    function formatWaLink(phone) {
+      if (!phone || phone === "-") return null;
+      if (phone.startsWith("http")) return phone;
+      let digits = phone.replace(/[^0-9]/g, "");
+      if (digits.startsWith("0")) digits = "62" + digits.slice(1);
+      if (digits.length < 8) return null;
+      return `https://wa.me/${digits}`;
+    }
+
+    function statusBadge(status) {
+      if (status === "Success") {
+        return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Success</span>`;
+      }
+      if (status === "Negotiation") {
+        return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">Negotiation</span>`;
+      }
+      return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600">Pending</span>`;
+    }
+
+    function roleBadgeStyle(role) {
+      if (role === "Editor") return "bg-teal-100 text-teal-800";
+      if (role === "Manager") return "bg-indigo-100 text-indigo-800";
+      if (role === "Director") return "bg-amber-100 text-amber-800";
+      return "bg-slate-100 text-slate-700";
+    }
+
+    // =========================================================================
+    // 5. ROLE VIEW & RENDERING
+    // =========================================================================
+    function applyAuthView() {
+      const loginScreen = document.getElementById("login-screen");
+      const appShell = document.getElementById("app-shell");
+
+      if (!currentSession) {
+        loginScreen.classList.remove("hidden");
+        appShell.classList.add("hidden");
+        return;
+      }
+
+      loginScreen.classList.add("hidden");
+      appShell.classList.remove("hidden");
+
+      const badge = document.getElementById("session-badge");
+      if (isEditor()) {
+        badge.textContent = `${currentSession.name} • Editor`;
+        badge.className = "inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-teal-50 text-teal-800 border border-teal-200";
+      } else if (isManager()) {
+        badge.textContent = `${currentSession.name} • Pantau & Review`;
+        badge.className = "inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200";
+      } else {
+        badge.textContent = `${currentSession.name} • Eksekutif Read-Only`;
+        badge.className = "inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200";
+      }
+
+      // Show add/reset controls only for Sales/Editor
+      document.querySelectorAll(".editor-only").forEach(el => {
+        el.classList.toggle("hidden", !isEditor());
+      });
+
+      refreshAll();
+    }
+
+    function switchTab(tabName) {
+      activeTab = tabName;
+      ["dashboard", "pipeline", "contacts"].forEach(view => {
+        const el = document.getElementById(`view-${view}`);
+        if (el) el.classList.toggle("hidden", view !== tabName);
+      });
+
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === tabName);
+      });
+    }
+
+    function renderActivityFeed() {
+      const feed = document.getElementById("activity-log-feed");
+      const countBadge = document.getElementById("activity-count-badge");
+      if (!feed || !countBadge) return;
+
+      countBadge.textContent = `${activityLogs.length} log`;
+      if (!activityLogs.length) {
+        feed.innerHTML = `<div class="text-xs text-slate-400 py-4 text-center">Belum ada aktivitas perubahan tercatat.</div>`;
+        return;
+      }
+
+      feed.innerHTML = activityLogs.slice(0, 15).map(item => `
+        <div class="p-3 rounded-lg bg-slate-50 border border-slate-200/70 text-xs space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="font-semibold text-slate-800">${escapeHtml(item.actor)}</span>
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${roleBadgeStyle(item.role)}">${escapeHtml(item.role)}</span>
+              <span class="text-slate-400">•</span>
+              <span class="font-semibold text-teal-700">${escapeHtml(item.company)}</span>
+            </div>
+            <span class="text-[11px] text-slate-400 whitespace-nowrap">${formatRelativeTime(item.timestamp)}</span>
+          </div>
+          <p class="text-slate-600 leading-relaxed">${escapeHtml(item.summary)}</p>
+        </div>
+      `).join("");
+    }
+
+    function renderExecutiveMonitor(total, success, nego, pending, contacted) {
+      const reachRate = total ? ((contacted / total) * 100).toFixed(1) : "0.0";
+      const convRate = contacted ? ((success / contacted) * 100).toFixed(1) : "0.0";
+
+      document.getElementById("exec-reach-rate").textContent = `${reachRate}%`;
+      document.getElementById("exec-reach-detail").textContent = `${contacted} dari ${total} kontak terhubung`;
+      document.getElementById("exec-conv-rate").textContent = `${convRate}%`;
+      document.getElementById("exec-conv-detail").textContent = `${success} leads status Success`;
+      document.getElementById("exec-followup-count").textContent = nego;
+
+      const hotLeads = contacts.filter(c => c.status === "Success");
+      const spotlight = document.getElementById("hot-leads-spotlight");
+      if (!hotLeads.length) {
+        spotlight.innerHTML = `<div class="col-span-3 p-4 rounded-xl border border-dashed border-slate-200 text-xs text-slate-400 text-center">Belum ada prospek berstatus Success.</div>`;
+      } else {
+        spotlight.innerHTML = hotLeads.slice(0, 6).map(lead => `
+          <div class="p-3.5 rounded-xl bg-emerald-50/40 border border-emerald-200/80 flex flex-col justify-between gap-2">
+            <div>
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">Hot Lead #${lead.no}</span>
+                <span class="text-[11px] text-slate-500">${escapeHtml(lead.lastContacted || "-")}</span>
+              </div>
+              <div class="font-bold text-sm text-slate-900 mt-1.5 leading-snug">${escapeHtml(lead.company)}</div>
+              <div class="text-xs text-slate-600">${escapeHtml(lead.contactName)} (${escapeHtml(lead.position || "PIC")})</div>
+              <p class="text-xs text-slate-700 mt-1.5 line-clamp-2">${escapeHtml(lead.info || "Tertarik dengan produk")}</p>
+            </div>
+            <div class="pt-2 border-t border-emerald-200/60 flex items-center justify-between text-xs">
+              <span class="text-emerald-800 font-medium">${escapeHtml(lead.specialise || "-")}</span>
+              ${isEditor()
+                ? `<button type="button" data-edit-no="${lead.no}" class="btn-edit-contact text-teal-700 hover:underline font-semibold cursor-pointer">Update</button>`
+                : isManager()
+                  ? `<button type="button" data-review-no="${lead.no}" class="btn-review-contact text-indigo-700 hover:underline font-semibold cursor-pointer">Review</button>`
+                  : `<span class="text-[11px] text-slate-400">Monitor</span>`}
+            </div>
+          </div>
+        `).join("");
+      }
+
+      renderActivityFeed();
+    }
+
+    function renderActionButtonsForContact(c, compact = false) {
+      const wa = formatWaLink(c.phone);
+      const waLabel = compact ? "WA" : "WhatsApp";
+      const waPad = compact ? "px-2 py-1" : "px-2.5 py-1";
+      const waHtml = wa
+        ? `<a href="${wa}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center ${waPad} text-xs font-medium bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-md">${waLabel}</a>`
+        : "";
+
+      if (isEditor()) {
+        const label = compact ? "Edit" : "Update";
+        return `${waHtml} <button type="button" data-edit-no="${c.no}" class="btn-edit-contact inline-flex items-center ${waPad} text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 rounded-md cursor-pointer">${label}</button>`;
+      }
+      if (isManager()) {
+        return `${waHtml} <button type="button" data-review-no="${c.no}" class="btn-review-contact inline-flex items-center ${waPad} text-xs font-medium bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-md cursor-pointer">Review</button>`;
+      }
+      // Director / Read-Only
+      return `${waHtml} <span class="inline-flex items-center px-2 py-0.5 text-[11px] font-medium bg-slate-100 text-slate-500 rounded">Read-Only</span>`;
+    }
+
+    function renderDashboard() {
+      const total = contacts.length;
+      const success = contacts.filter(c => c.status === "Success").length;
+      const nego = contacts.filter(c => c.status === "Negotiation").length;
+      const pending = contacts.filter(c => c.status === "Pending").length;
+      const contacted = success + nego;
+
+      document.getElementById("kpi-total").textContent = total;
+      document.getElementById("kpi-success").textContent = success;
+      document.getElementById("kpi-nego").textContent = nego;
+      document.getElementById("kpi-pending").textContent = pending;
+      document.getElementById("badge-pipeline").textContent = contacted;
+      document.getElementById("badge-all").textContent = total;
+
+      const reachRate = total ? ((contacted / total) * 100).toFixed(1) : "0.0";
+      const successRate = contacted ? ((success / contacted) * 100).toFixed(1) : "0.0";
+      document.getElementById("kpi-reach-rate").textContent = `Reach rate ${reachRate}%`;
+      document.getElementById("kpi-success-rate").textContent = `${successRate}% dari contacted`;
+
+      renderExecutiveMonitor(total, success, nego, pending, contacted);
+
+      const pBody = document.getElementById("priority-table-body");
+      pBody.innerHTML = PRIORITY_ACTIONS.map(p => {
+        const c = contacts.find(x => x.no === p.no);
+        if (!c) return "";
+        const badge = p.priority === "HIGH"
+          ? `<span class="px-2 py-0.5 rounded text-xs font-bold bg-rose-100 text-rose-700">HIGH</span>`
+          : `<span class="px-2 py-0.5 rounded text-xs font-bold bg-amber-100 text-amber-700">MEDIUM</span>`;
+        return `
+          <tr class="hover:bg-slate-50 transition-colors">
+            <td class="px-5 py-3">${badge}</td>
+            <td class="px-5 py-3 font-semibold text-slate-900">${escapeHtml(c.company)}</td>
+            <td class="px-5 py-3 text-slate-600">${escapeHtml(c.contactName)}</td>
+            <td class="px-5 py-3 text-xs text-slate-500">${escapeHtml(c.source.replace("Other Sources (Local Market)", "Local Market"))}</td>
+            <td class="px-5 py-3">${statusBadge(c.status)}</td>
+            <td class="px-5 py-3 text-xs text-slate-700">${escapeHtml(p.action)}</td>
+            <td class="px-5 py-3 text-right space-x-1 whitespace-nowrap">
+              ${renderActionButtonsForContact(c, true)}
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      const sources = [
+        "Food Ingredients Asia (FI-Asia)",
+        "Trade Expo Indonesia (TEI)",
+        "Other Sources (Local Market)"
+      ];
+      document.getElementById("source-breakdown-body").innerHTML = sources.map(src => {
+        const list = contacts.filter(c => c.source === src);
+        const s = list.filter(c => c.status === "Success").length;
+        const n = list.filter(c => c.status === "Negotiation").length;
+        const p = list.filter(c => c.status === "Pending").length;
+        const rate = list.length ? (((s + n) / list.length) * 100).toFixed(1) : "0.0";
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-3 font-medium text-slate-800">${escapeHtml(src)}</td>
+            <td class="px-4 py-3 text-center font-semibold">${list.length}</td>
+            <td class="px-4 py-3 text-center text-emerald-700 font-semibold">${s}</td>
+            <td class="px-4 py-3 text-center text-amber-700">${n}</td>
+            <td class="px-4 py-3 text-center text-slate-500">${p}</td>
+            <td class="px-4 py-3 text-right font-medium text-teal-700">${rate}%</td>
+          </tr>
+        `;
+      }).join("");
+
+      const sectors = Object.keys(SECTOR_NOTES);
+      document.getElementById("sector-breakdown-body").innerHTML = sectors.map(sec => {
+        const list = contacts.filter(c => classifySector(c) === sec);
+        const s = list.filter(c => c.status === "Success").length;
+        const n = list.filter(c => c.status === "Negotiation").length;
+        const p = list.filter(c => c.status === "Pending").length;
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-3 font-medium text-slate-800">${escapeHtml(sec)}</td>
+            <td class="px-4 py-3 text-center font-semibold">${list.length}</td>
+            <td class="px-4 py-3 text-center text-emerald-700 font-semibold">${s}</td>
+            <td class="px-4 py-3 text-center text-amber-700">${n}</td>
+            <td class="px-4 py-3 text-center text-slate-500">${p}</td>
+            <td class="px-4 py-3 text-xs text-slate-500">${escapeHtml(SECTOR_NOTES[sec])}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderPipeline() {
+      const statusFilter = document.getElementById("pipeline-status-filter").value;
+      const query = document.getElementById("pipeline-search").value.toLowerCase();
+
+      const active = contacts.filter(c => {
+        const isActive = c.status === "Success" || c.status === "Negotiation";
+        if (!isActive) return false;
+        if (statusFilter !== "ALL" && c.status !== statusFilter) return false;
+        if (query && !(`${c.company} ${c.contactName} ${c.info}`).toLowerCase().includes(query)) return false;
+        return true;
+      }).sort((a, b) => (a.status === b.status ? a.no - b.no : a.status === "Success" ? -1 : 1));
+
+      const tbody = document.getElementById("pipeline-table-body");
+      if (active.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Tidak ada prospek yang sesuai dengan filter.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = active.map(c => `
+        <tr class="hover:bg-slate-50 transition-colors">
+          <td class="px-4 py-3 text-slate-500 font-mono text-xs">#${c.no}</td>
+          <td class="px-4 py-3">${statusBadge(c.status)}</td>
+          <td class="px-4 py-3 font-semibold text-slate-900">${escapeHtml(c.company)}</td>
+          <td class="px-4 py-3">
+            <div class="font-medium text-slate-800">${escapeHtml(c.contactName)}</div>
+            <div class="text-xs text-slate-500">${escapeHtml(c.phone !== "-" ? c.phone : c.email)}</div>
+          </td>
+          <td class="px-4 py-3 text-xs text-slate-600">${escapeHtml(c.source.replace("Other Sources (Local Market)", "Local Market"))}</td>
+          <td class="px-4 py-3 text-xs text-slate-600 whitespace-nowrap">${escapeHtml(c.lastContacted || "-")}</td>
+          <td class="px-4 py-3 text-xs text-slate-700 max-w-xs">${escapeHtml(c.info || "-")}</td>
+          <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+            ${renderActionButtonsForContact(c, false)}
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function renderContacts() {
+      const q = document.getElementById("contact-search").value.toLowerCase();
+      const src = document.getElementById("contact-source-filter").value;
+      const st = document.getElementById("contact-status-filter").value;
+
+      const filtered = contacts.filter(c => {
+        if (src !== "ALL" && c.source !== src) return false;
+        if (st !== "ALL" && c.status !== st) return false;
+        if (q && !(`${c.company} ${c.contactName} ${c.email} ${c.specialise} ${c.phone}`).toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      document.getElementById("contact-count-label").textContent = filtered.length;
+
+      const tbody = document.getElementById("contacts-table-body");
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Tidak ada kontak bisnis yang ditemukan.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(c => {
+        const cleanWeb = c.website && c.website !== "-"
+          ? (c.website.startsWith("http") ? c.website : `https://${c.website}`)
+          : null;
+        return `
+          <tr class="hover:bg-slate-50 transition-colors">
+            <td class="px-4 py-3 text-slate-500 font-mono text-xs">${c.no}</td>
+            <td class="px-4 py-3">
+              <div class="font-semibold text-slate-900">${escapeHtml(c.company)}</div>
+              ${cleanWeb ? `<a href="${escapeHtml(cleanWeb)}" target="_blank" rel="noopener noreferrer" class="text-xs text-teal-600 hover:underline">${escapeHtml(c.website)}</a>` : `<span class="text-xs text-slate-400">-</span>`}
+            </td>
+            <td class="px-4 py-3 text-xs text-slate-600">${escapeHtml(c.specialise || "-")}</td>
+            <td class="px-4 py-3">
+              <div class="font-medium text-slate-800">${escapeHtml(c.contactName)}</div>
+              <div class="text-xs text-slate-400">${escapeHtml(c.position || "-")}</div>
+            </td>
+            <td class="px-4 py-3 text-xs">
+              <div class="text-slate-700">${escapeHtml(c.phone)}</div>
+              <div class="text-slate-500 truncate max-w-[180px]" title="${escapeHtml(c.email)}">${escapeHtml(c.email)}</div>
+            </td>
+            <td class="px-4 py-3 text-xs text-slate-600">${escapeHtml(c.source.replace("Other Sources (Local Market)", "Local Market"))}</td>
+            <td class="px-4 py-3">${statusBadge(c.status)}</td>
+            <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+              ${renderActionButtonsForContact(c, true)}
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function refreshAll() {
+      renderDashboard();
+      renderPipeline();
+      renderContacts();
+    }
+
+    // =========================================================================
+    // 6. MODALS & CLOUD MUTATIONS
+    // =========================================================================
+    function openContactModal(no = null) {
+      if (!isEditor()) {
+        showToast("Hanya peran Sales / Editor yang dapat menambah atau mengubah data kontak.", "warning");
+        return;
+      }
+
+      const modal = document.getElementById("contact-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+
+      if (no !== null) {
+        const c = contacts.find(x => x.no === Number(no));
+        if (!c) return;
+        document.getElementById("modal-title").textContent = `Edit Kontak #${c.no} — ${c.company}`;
+        document.getElementById("field-no").value = c.no;
+        document.getElementById("field-company").value = c.company;
+        document.getElementById("field-status").value = c.status;
+        document.getElementById("field-contactName").value = c.contactName;
+        document.getElementById("field-position").value = c.position;
+        document.getElementById("field-phone").value = c.phone;
+        document.getElementById("field-email").value = c.email;
+        document.getElementById("field-source").value = c.source;
+        document.getElementById("field-specialise").value = c.specialise;
+        document.getElementById("field-website").value = c.website;
+        document.getElementById("field-lastContacted").value = c.lastContacted;
+        document.getElementById("field-info").value = c.info;
+      } else {
+        document.getElementById("modal-title").textContent = "Tambah Kontak Bisnis Baru";
+        document.getElementById("contact-form").reset();
+        document.getElementById("field-no").value = "";
+      }
+    }
+
+    function closeContactModal() {
+      const modal = document.getElementById("contact-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function openReviewModal(no) {
+      if (!isManager()) {
+        showToast("Catatan review hanya tersedia untuk peran Manager.", "warning");
+        return;
+      }
+      const c = contacts.find(x => x.no === Number(no));
+      if (!c) return;
+
+      document.getElementById("review-modal-title").textContent = `Catatan Review — ${c.company}`;
+      document.getElementById("review-modal-subtitle").textContent = `PIC: ${c.contactName} • Status: ${c.status}`;
+      document.getElementById("review-field-no").value = c.no;
+      document.getElementById("review-current-info").textContent = c.info || "(Belum ada catatan sebelumnya)";
+      document.getElementById("review-field-note").value = "";
+
+      const modal = document.getElementById("review-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeReviewModal() {
+      const modal = document.getElementById("review-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    async function persistContactRecord(record, isNew, logSummary) {
+      if (isNew) {
+        contacts.push(record);
+        contacts.sort((a, b) => a.no - b.no);
+      } else {
+        const idx = contacts.findIndex(x => x.no === record.no);
+        if (idx > -1) contacts[idx] = record;
+      }
+      saveLocalFallback();
+      refreshAll();
+
+      if (cloudAvailable && db && authUser) {
+        updateSyncBadge("syncing", `Menyimpan ${record.company}...`);
+        try {
+          await setDoc(getContactDocRef(record.no), record);
+          updateSyncBadge("live");
+        } catch (err) {
+          console.warn("Cloud write error:", err);
+          updateSyncBadge("local", "Tersimpan lokal (sinkronisasi tertunda)");
+        }
+      }
+
+      await recordActivity(record.company, logSummary);
+    }
+
+    function exportCSV() {
+      const headers = ["No", "Status", "Lead Source", "Company Name", "Contact Person", "Position", "Specialise", "Website", "Phone Number", "Email", "Last Contacted", "Notes"];
+      const rows = contacts.map(c => [
+        c.no, c.status, c.source, c.company, c.contactName, c.position, c.specialise, c.website, c.phone, c.email, c.lastContacted, c.info
+      ].map(v => `"${String(v || "").replace(/"/g, '""')}"`).join(","));
+
+      const csvString = [headers.join(","), ...rows].join("\n");
+      const blob = new Blob([csvString], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "Business_Contact_CRM_Export.csv";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast("File CSV berhasil diunduh!");
+    }
+
+    // =========================================================================
+    // 7. EVENT LISTENERS INITIALIZATION
+    // =========================================================================
+    document.addEventListener("DOMContentLoaded", async () => {
+      currentSession = loadSession();
+      await initFirebaseBackend();
+      applyAuthView();
+
+      // Quick Demo Role Buttons
+      document.getElementById("demo-fill-sales").addEventListener("click", () => {
+        document.getElementById("login-username").value = "sales";
+        document.getElementById("login-password").value = "crm123";
+        document.getElementById("login-error").classList.add("hidden");
+      });
+
+      document.getElementById("demo-fill-manager").addEventListener("click", () => {
+        document.getElementById("login-username").value = "manager";
+        document.getElementById("login-password").value = "mgr123";
+        document.getElementById("login-error").classList.add("hidden");
+      });
+
+      document.getElementById("demo-fill-director").addEventListener("click", () => {
+        document.getElementById("login-username").value = "direktur";
+        document.getElementById("login-password").value = "dir123";
+        document.getElementById("login-error").classList.add("hidden");
+      });
+
+      // Login Form
+      document.getElementById("login-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const u = document.getElementById("login-username").value.trim().toLowerCase();
+        const p = document.getElementById("login-password").value;
+        const account = DEMO_USERS[u];
+
+        if (account && account.password === p) {
+          currentSession = { username: u, name: account.name, role: account.role };
+          persistSession(currentSession);
+          document.getElementById("login-error").classList.add("hidden");
+          document.getElementById("login-form").reset();
+          applyAuthView();
+          showToast(`Masuk sebagai ${account.name} (${account.role}).`);
+        } else {
+          document.getElementById("login-error").classList.remove("hidden");
+        }
+      });
+
+      // Logout
+      document.getElementById("btn-logout").addEventListener("click", () => {
+        currentSession = null;
+        persistSession(null);
+        switchTab("dashboard");
+        applyAuthView();
+        showToast("Anda telah keluar dari sesi.", "info");
+      });
+
+      // Manual Sync Button
+      document.getElementById("btn-manual-refresh").addEventListener("click", async () => {
+        updateSyncBadge("syncing", "Memperbarui data...");
+        if (cloudAvailable && db && authUser) {
+          try {
+            const snap = await getDocs(getContactsCollectionRef());
+            if (!snap.empty) {
+              const fetched = [];
+              snap.forEach(d => {
+                const data = d.data();
+                if (data && typeof data.no === "number") fetched.push(data);
+              });
+              fetched.sort((a, b) => a.no - b.no);
+              contacts = fetched;
+              saveLocalFallback();
+            }
+            updateSyncBadge("live");
+            refreshAll();
+            showToast("Data berhasil disinkronkan dengan cloud.");
+            return;
+          } catch (err) {
+            console.warn("Manual refresh error:", err);
+          }
+        }
+        loadLocalFallback();
+        updateSyncBadge("local", "Data lokal diperbarui");
+        refreshAll();
+        showToast("Data lokal diperbarui.");
+      });
+
+      // Executive Quick Focus Buttons
+      document.getElementById("btn-focus-hot-leads").addEventListener("click", () => {
+        document.getElementById("pipeline-status-filter").value = "Success";
+        document.getElementById("pipeline-search").value = "";
+        renderPipeline();
+        switchTab("pipeline");
+      });
+
+      document.getElementById("btn-focus-overdue").addEventListener("click", () => {
+        document.getElementById("pipeline-status-filter").value = "Negotiation";
+        document.getElementById("pipeline-search").value = "";
+        renderPipeline();
+        switchTab("pipeline");
+      });
+
+      // Tab Navigation
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+
+      // Header Buttons
+      document.getElementById("btn-add-contact").addEventListener("click", () => openContactModal(null));
+      document.getElementById("btn-export-csv").addEventListener("click", exportCSV);
+      document.getElementById("btn-reset-data").addEventListener("click", () => {
+        if (!isEditor()) return;
+        const resetModal = document.getElementById("reset-modal");
+        resetModal.classList.remove("hidden");
+        resetModal.classList.add("flex");
+      });
+
+      // Reset Confirmation Modal
+      document.getElementById("btn-cancel-reset").addEventListener("click", () => {
+        const resetModal = document.getElementById("reset-modal");
+        resetModal.classList.add("hidden");
+        resetModal.classList.remove("flex");
+      });
+
+      document.getElementById("btn-confirm-reset").addEventListener("click", async () => {
+        if (!isEditor()) return;
+        contacts = JSON.parse(JSON.stringify(INITIAL_CONTACTS));
+        saveLocalFallback();
+        refreshAll();
+
+        if (cloudAvailable && db && authUser) {
+          updateSyncBadge("syncing", "Mereset database cloud...");
+          try {
+            const chunkSize = 40;
+            for (let i = 0; i < INITIAL_CONTACTS.length; i += chunkSize) {
+              const batch = writeBatch(db);
+              const slice = INITIAL_CONTACTS.slice(i, i + chunkSize);
+              slice.forEach(item => batch.set(getContactDocRef(item.no), item));
+              await batch.commit();
+            }
+            updateSyncBadge("live");
+          } catch (err) {
+            console.warn("Cloud reset error:", err);
+            updateSyncBadge("local");
+          }
+        }
+
+        await recordActivity("132 Kontak Bisnis", "Mereset seluruh data ke kondisi awal spreadsheet.");
+        const resetModal = document.getElementById("reset-modal");
+        resetModal.classList.add("hidden");
+        resetModal.classList.remove("flex");
+        showToast("Data berhasil dikembalikan ke kondisi awal.");
+      });
+
+      // Contact Modal Close & Submit (Sales/Editor)
+      document.getElementById("btn-close-modal").addEventListener("click", closeContactModal);
+      document.getElementById("btn-cancel-modal").addEventListener("click", closeContactModal);
+
+      document.getElementById("contact-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!isEditor()) return;
+
+        const noVal = document.getElementById("field-no").value;
+        const payload = {
+          company: document.getElementById("field-company").value.trim(),
+          status: document.getElementById("field-status").value,
+          contactName: document.getElementById("field-contactName").value.trim() || "-",
+          position: document.getElementById("field-position").value.trim() || "-",
+          phone: document.getElementById("field-phone").value.trim() || "-",
+          email: document.getElementById("field-email").value.trim() || "-",
+          source: document.getElementById("field-source").value,
+          specialise: document.getElementById("field-specialise").value.trim() || "-",
+          website: document.getElementById("field-website").value.trim() || "-",
+          lastContacted: document.getElementById("field-lastContacted").value.trim() || "-",
+          info: document.getElementById("field-info").value.trim()
+        };
+
+        if (noVal) {
+          const targetNo = parseInt(noVal, 10);
+          const existing = contacts.find(x => x.no === targetNo);
+          const updated = { ...(existing || {}), ...payload, no: targetNo };
+          const statusChanged = existing && existing.status !== payload.status;
+          const summary = statusChanged
+            ? `Mengubah status dari ${existing.status} ke ${payload.status}. ${payload.info ? `Catatan: ${payload.info}` : ""}`
+            : `Memperbarui data kontak (${payload.status}). ${payload.info ? `Catatan: ${payload.info}` : ""}`;
+
+          await persistContactRecord(updated, false, summary.trim());
+          closeContactModal();
+          showToast(`Kontak #${targetNo} (${payload.company}) berhasil diperbarui!`);
+        } else {
+          const nextNo = contacts.length ? Math.max(...contacts.map(c => c.no)) + 1 : 1;
+          const newRecord = { no: nextNo, ...payload };
+          await persistContactRecord(newRecord, true, `Menambahkan kontak baru #${nextNo} dengan status ${payload.status}.`);
+          closeContactModal();
+          showToast(`Kontak baru (${payload.company}) berhasil ditambahkan!`);
+        }
+      });
+
+      // Manager Review Modal Close & Submit
+      document.getElementById("btn-close-review").addEventListener("click", closeReviewModal);
+      document.getElementById("btn-cancel-review").addEventListener("click", closeReviewModal);
+
+      document.getElementById("review-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!isManager()) return;
+
+        const targetNo = parseInt(document.getElementById("review-field-no").value, 10);
+        const noteText = document.getElementById("review-field-note").value.trim();
+        if (!noteText) return;
+
+        const existing = contacts.find(x => x.no === targetNo);
+        if (!existing) return;
+
+        const stampedNote = `[Review Manager]: ${noteText}`;
+        const combinedInfo = existing.info ? `${existing.info} | ${stampedNote}` : stampedNote;
+        const updated = { ...existing, info: combinedInfo };
+
+        await persistContactRecord(updated, false, `Menambahkan catatan review manager: "${noteText}"`);
+        closeReviewModal();
+        showToast(`Catatan review untuk ${existing.company} tersimpan.`);
+      });
+
+      // Event Delegation for Edit & Review buttons
+      document.body.addEventListener("click", (e) => {
+        const editBtn = e.target.closest(".btn-edit-contact");
+        if (editBtn) {
+          openContactModal(editBtn.getAttribute("data-edit-no"));
+          return;
+        }
+        const reviewBtn = e.target.closest(".btn-review-contact");
+        if (reviewBtn) {
+          openReviewModal(reviewBtn.getAttribute("data-review-no"));
+        }
+      });
+
+      // Pipeline & Contacts Search/Filter Listeners
+      document.getElementById("pipeline-status-filter").addEventListener("change", renderPipeline);
+      document.getElementById("pipeline-search").addEventListener("input", renderPipeline);
+      document.getElementById("contact-search").addEventListener("input", renderContacts);
+      document.getElementById("contact-source-filter").addEventListener("change", renderContacts);
+      document.getElementById("contact-status-filter").addEventListener("change", renderContacts);
+    });
+  </script>
+</body>
+</html>
